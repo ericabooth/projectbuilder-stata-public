@@ -1642,8 +1642,8 @@ program define pb_check, rclass
     local c1 `"convertanything|bulk-converts 01_raw/ to .dta|net install convertanything, from("`gh'/convertanything-stata-public/main/") replace"'
     local c2 `"combineall|appends converted files into the analytic file|net install combineall, from("`gh'/combineall-stata-public/main/") replace"'
     local c3 `"descsave|codebook export from 300_labels.do|ssc install descsave"'
-    local c4 `"srctag|per-variable source lineage (with srcfind)|net install srctag, from("`gh'/srctag-stata-public/main/") replace"'
-    local c5 `"srcfind|searches the lineage srctag writes|net install srctag, from("`gh'/srctag-stata-public/main/") replace"'
+    local c4 `"srctag|per-variable source lineage (with srcfind)|ssc install srctag"'
+    local c5 `"srcfind|searches the lineage srctag writes|ssc install srctag"'
     local c6 `"datadictionary|codebook workbook; harvests srctag's tags|ssc install datadictionary"'
     local c7 `"webdoc2|prettier documentation render|net install webdoc2, from("`gh'/webdoc2-stata-public/main/") replace"'
 
