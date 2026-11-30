@@ -883,7 +883,7 @@ Support: {browse "mailto:eric.a.booth@gmail.com":eric.a.booth@gmail.com}{p_end}
 
 {pstd}
 Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC{break}
-{browse "mailto:elizabeth@farharbor.com":elizabeth@farharbor.com}{p_end}
+{browse "mailto:easohns@gmail.com":easohns@gmail.com}{p_end}
 
 {pstd}
 Companion package to {it:Applied Program Evaluation Using Stata}.{p_end}

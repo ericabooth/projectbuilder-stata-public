@@ -379,7 +379,7 @@ does not produce; and the README says how to obtain the test file after a
 
 Eric A. Booth, Sr Researcher, Texas 2036 (eric.a.booth@gmail.com)
 
-Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC (elizabeth@farharbor.com)
+Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC (easohns@gmail.com)
 
 Support: eric.a.booth@gmail.com
 
