@@ -77,7 +77,7 @@ cannot take either as its name.{p_end}
 All options are optional. The project name is not: {cmd:projectbuilder} with no
 name stops with "source[/subsource] required". Each option may be given at most
 once; repeating one raises Stata's "option ... not allowed". Two abbreviations
-sit close together: {cmd:des()} is {opt description()}, while a bare
+are close together: {cmd:des()} is {opt description()}, while a bare
 {cmd:desc} is {opt descsave}.{p_end}
 
 {pstd}
@@ -98,7 +98,7 @@ now:{p_end}
         . projectbuilder MyProject, description("What this project is for")
 {txt}{...}
 
-{pstd}If you already have the files, point at the folder holding them and get
+{pstd}If you already have the files, point at the folder that contains them and get
 them ingested in the same call:{p_end}
 {cmd}{...}
         . projectbuilder MyProject, data("the_folder_the_files_are_in") ///
@@ -114,7 +114,7 @@ same one command:{p_end}
 {txt}{...}
 
 {pstd}
-That is the whole daily loop. The folder is created under the current
+Routine refreshes need only that command. The folder is created under the current
 directory unless you name another in {opt path()}; a plain rerun never
 overwrites an existing project; and the dataset in memory is left alone. To
 click through a full worked example in the Viewer, see
@@ -179,7 +179,7 @@ project is for.{p_end}
 {phang}
 {opt url(string)} records a source URL. The fetch is written into
 {cmd:100_data_download.do} so it is reproducible, and it is attempted once at
-scaffold time; if the address is reachable the file lands in {cmd:01_raw/}.{p_end}
+scaffold time; if the address is reachable the file is saved in {cmd:01_raw/}.{p_end}
 
 {phang}
 {opt data(string)} names one local file, or one folder of files, to copy into
@@ -216,7 +216,7 @@ observation per variable) and {it:project}{cmd:_codebook.xlsx}, exported from it
 with Stata's own {helpb export_excel:export excel} so it can be read without
 Stata. The block is wrapped in {helpb preserve}, so running
 {cmd:300_labels.do} leaves the analytic file loaded as before. Like the other
-options it is remembered, so a later {opt rebuild} keeps it. Note the
+options it is recorded, so a later {opt rebuild} keeps it. Note the
 abbreviations here: {cmd:des()} is {opt description()}, while a bare
 {cmd:desc} is {opt descsave}.{p_end}
 
@@ -228,7 +228,7 @@ is just another {opt rebuild}. Metadata recorded earlier survives a bare
 for a project that does not exist yet, {opt rebuild} is not an error: it
 scaffolds one, and says that is what it did. That is what makes the command
 safe to put in a scheduled script, but it also means a mistyped name plus
-{opt rebuild} produces a second, empty project rather than a complaint. Check
+{opt rebuild} produces a second, empty project rather than an error. Check
 {cmd:r(rebuilt)}, which is {cmd:1} only when an existing project was
 refreshed.{p_end}
 
@@ -259,7 +259,7 @@ you can run them yourself.{p_end}
 
 
 {marker wfA}{...}
-{title:Workflow A -- the data already exists (local files or a source URL)}
+{title:Workflow A: the data already exists (local files or a source URL)}
 
 {pstd}
 You have a folder of CSV or Excel files on disk (or a public download URL), and
@@ -279,7 +279,7 @@ the agency sent you; to follow along here, make one:{p_end}
 {pstd}
 {bf:Step 2.} Scaffold and ingest in a single call. Point {opt data()} at that
 folder (and/or {opt url()} at the source). Run it from the directory that should
-hold the new project folder, or name that directory in {opt path()}:{p_end}
+contain the new project folder, or name that directory in {opt path()}:{p_end}
 
 {cmd}{...}
         . projectbuilder CountyBudgets,                                  ///
@@ -299,23 +299,23 @@ wrong, not that the command failed.{p_end}
 {pstd}
 This copies every file from {cmd:budget_drop/} into {cmd:CountyBudgets/01_raw/}
 and writes the documentation page. What happens next depends on which optional
-companions are installed, and {bf:neither is installed by default} -- check with
+companions are installed, and {bf:neither is installed by default}; check with
 {cmd:which convertanything} and {cmd:which combineall} before reading the output.
 With {cmd:convertanything} installed, {cmd:projectbuilder} converts
 {cmd:01_raw/} into {cmd:01_raw/_converted/}; with {cmd:combineall} also
 installed, it appends the converted files into
 {cmd:02_cleaned/CountyBudgets_analytic.dta}. Without them you get the full
-folder tree, the do-files, and the documentation, and the run tells you what it
+folder tree, the do-files, and the documentation, and the run prints what it
 skipped and how to install it. See
 {help projectbuilder##deps:Optional dependencies}.
-(If a source lives online, add {cmd:url("https://.../data.csv")}; it is fetched
+(If a source is online, add {cmd:url("https://.../data.csv")}; it is fetched
 now and the fetch is recorded in {cmd:100_data_download.do}.){p_end}
 
 {pstd}
 {bf:Step 3.} Open {cmd:_code/000_control.do} and run it to set the path
 globals. Then check whether {cmd:02_cleaned/CountyBudgets_analytic.dta} exists,
 because the rest of the pipeline reads it. The "Next steps" block printed at the
-end of Step 2 already tells you which case you are in. If the file exists, work
+end of Step 2 already shows which case you are in. If the file exists, work
 down from {cmd:300_labels.do}. If it does not, {cmd:convertanything} or
 {cmd:combineall} was missing, and the run printed the install command for
 whichever one it could not find; install them and rerun with {opt rebuild}, or
@@ -324,7 +324,7 @@ run {cmd:200_data_management.do} yourself. Skipping this check makes
 
 
 {marker wfB}{...}
-{title:Workflow B -- scaffold now, data later, rebuild on every refresh}
+{title:Workflow B: scaffold now, data later, rebuild on every refresh}
 
 {pstd}
 You want the project structure now, before the data has arrived.{p_end}
@@ -370,7 +370,7 @@ Where you see the note depends on when the tool is needed.
 {cmd:convertanything}, {cmd:combineall}, and {cmd:webdoc2} do their work while
 {cmd:projectbuilder} runs, so a missing one is named on screen along with its
 install command. {cmd:descsave} and {cmd:srctag}/{cmd:srcfind} do their work
-later, when you run {cmd:300_labels.do}, so their notes live inside that file
+later, when you run {cmd:300_labels.do}, so their notes are written inside that file
 and appear only when you run it.{p_end}
 
 {p2colset 8 26 28 2}{...}
@@ -383,11 +383,11 @@ and appear only when you run it.{p_end}
 
 {pstd}
 {bf:webdoc2 needs no extra step.} Its renderer injects a header file, and
-projectbuilder writes one -- {cmd:header_fallback.html} -- into every
+projectbuilder writes one, {cmd:header_fallback.html}, into every
 project's {cmd:_documentation/} on every run. When webdoc2's own themed
 {cmd:header.html} is installed (on the adopath, or dropped into
 {cmd:_documentation/}), the render uses that instead; the fallback is
-self-contained (no CDN links), so the page reads correctly offline and inside
+self-contained (no CDN links), so the page displays correctly offline and inside
 networks that block external fetches. The fallback header and the
 {cmd:sitebuild} catalog page use fixed heading colors (navy {cmd:#1b2d55} with
 an orange {cmd:#d44500} rule); they are cosmetic only. For your own colors, put
@@ -404,9 +404,9 @@ your own {cmd:header.html} in {cmd:_documentation/}. To install the renderer:{p_
 gone.){p_end}
 
 {pstd}
-{bf:Keep non-data files out of }{cmd:01_raw/}{bf:.} The automatic pass hands
+{bf:Keep non-data files out of }{cmd:01_raw/}{bf:.} The automatic pass sends
 every file it finds there to {cmd:convertanything}, which reads delimited text
-by extension. A {cmd:README.txt} or a notes file sitting beside the data is
+by extension. A {cmd:README.txt} or a notes file next to the data is
 therefore read as a dataset and appended into the analytic file, and a
 {cmd:.pdf} or a file with no extension is skipped without comment. Two files
 whose names differ only by extension, such as {cmd:report.csv} and
@@ -417,13 +417,13 @@ script check the same thing. Put documentation in {cmd:_documentation/} and
 leave {cmd:01_raw/} for data.{p_end}
 
 {pstd}
-The analytic file is a straight append of the converted files and carries no
-column saying which raw file each row came from. If you need that, add it in
+The analytic file is a straight append of the converted files and contains no
+column that records which raw file each row came from. If you need that, add it in
 {cmd:200_data_management.do}, or install {cmd:srctag}, which is what it is
 for.{p_end}
 
 {pstd}
-The convert-then-combine chain is the heart of {cmd:200_data_management.do}:
+The convert-then-combine chain is the main step in {cmd:200_data_management.do}:
 {cmd:convertanything} turns every raw file into a cleaned {cmd:.dta}, then
 {cmd:combineall} with {cmd:cmethod(append)} stacks those into one analytic file.
 When {cmd:webdoc2} is absent, {cmd:projectbuilder} writes a plain but complete
@@ -437,8 +437,8 @@ exists.{p_end}
 {pstd}
 {bf:projectbuilder sitebuild} makes a folder of projects into a browsable
 portfolio. It scans a base directory ({opt path()}; default the current
-one) for project folders -- anything holding
-{cmd:_documentation/_project_meta.txt} -- and writes
+one) for project folders (any folder that contains
+{cmd:_documentation/_project_meta.txt}) and writes
 {cmd:projects_index.html} and {cmd:projects_index.md} at the base: one
 catalog page with each project's name, description, topic, creation date,
 public-facing flag, and a link to its documentation site. {opt title()}
@@ -456,8 +456,8 @@ are skipped, so mixed directories are fine:{p_end}
 {pstd}
 {bf:projectbuilder check} prints one table covering every optional
 companion: installed or missing, what it adds, and the exact install
-command, clickable. This replaces the install hints that v2.0.1 scattered
-across five different moments in a run. It stores the missing names in
+command, clickable. This replaces the install hints that v2.0.1 printed
+at five different points in a run. It stores the missing names in
 {cmd:r(missing)} and their count in {cmd:r(nmissing)}, so a setup script
 can act on the answer:{p_end}
 
@@ -505,8 +505,8 @@ After {cmd:projectbuilder MyProject} you have:{p_end}
 
 {pstd}
 The {cmd:_archive/} folders are made for your convenience and are never written
-to by {cmd:projectbuilder}. Nothing is moved into them automatically -- not by
-{opt rebuild}, and not by {opt replace}, which overwrites an edited do-file in
+to by {cmd:projectbuilder}. Nothing is moved into them automatically, either by
+{opt rebuild} or by {opt replace}, which overwrites an edited do-file in
 place with no copy kept. Move anything you want to keep before running
 {opt replace}, or keep {cmd:_code/} under version control.{p_end}
 
@@ -550,20 +550,20 @@ topic, it re-reads the recorded one. To clear a value, delete it from
 directly.{p_end}
 
 {pstd}
-The same file also holds one {cmd:rawsig=} line per raw file: the file's
+The same file also contains one {cmd:rawsig=} line per raw file: the file's
 {helpb checksum}, recorded on every run. On a {opt rebuild},
 {cmd:projectbuilder} compares against last run's record and prints how many
-raw files are new, changed, and unchanged, naming the changed ones -- so a
-refreshed extract that silently swapped a file announces itself. The lines
+raw files are new, changed, and unchanged, naming the changed ones, so you can see
+when a refreshed extract has silently swapped a file. The lines
 are regenerated each run; there is nothing in them to maintain by
 hand.{p_end}
 
 {pstd}
 The {cmd:Created} row of the documentation is the date of the first scaffold,
-carried in the same file, so a rebuild does not restamp it with today. The date
+stored in the same file, so a rebuild does not restamp it with today. The date
 and time of the current build appear separately in the footer line of
 {cmd:index.html} and {cmd:Readme.md}. That footer is the only line a rebuild is
-expected to change when nothing else about the project has moved.{p_end}
+expected to change when nothing else about the project has changed.{p_end}
 
 {pstd}
 {cmd:_documentation/index.do} is guarded in the same way as the numbered
@@ -630,8 +630,8 @@ disk; {opt noautoconvert} skips the pass, and with it the preserve.{p_end}
 {title:Characters in option values}
 
 {pstd}
-The free-text options are written into do-files and documentation pages, which
-puts three characters worth knowing about.{p_end}
+The free-text options are written into do-files and documentation pages, so
+three characters need care.{p_end}
 
 {phang}
 {bf:Backtick.} Rejected, with an error naming the option. A backtick opens a
@@ -657,7 +657,7 @@ literally and survives every later {opt rebuild}.{p_end}
 
 {pstd}
 Every line below is clickable. The demo is built in your temporary directory,
-so nothing lands in a folder you care about, and your working directory is
+so nothing is written to a folder you care about, and your working directory is
 never changed. Click them in order; each step assumes the one before it. The
 whole sequence is identical on Windows, macOS, and Linux.{p_end}
 
@@ -726,7 +726,7 @@ the control file doing its job at the top of a pipeline, not something
 {cmd:projectbuilder} does to you.{p_end}
 
 {pstd}
-Nothing needs cleaning up. The demo sits in your temporary directory, which the
+Nothing needs cleaning up. The demo is in your temporary directory, which the
 operating system clears on its own schedule. {cmd:projectbuilder} makes no
 shell call and never deletes anything, so removing a project is always
 something you do yourself.{p_end}
@@ -766,7 +766,7 @@ not a longer folder name:{p_end}
         . projectbuilder "Vendor Feed 2027", description("Quoted name")
 {txt}{...}
 
-{pstd}Refresh a project after new files land in {cmd:01_raw/}. The recorded
+{pstd}Refresh a project after new files arrive in {cmd:01_raw/}. The recorded
 metadata is kept, and edited do-files in {cmd:_code/} are left alone:{p_end}
 {cmd}{...}
         . projectbuilder Ex01Feed, rebuild

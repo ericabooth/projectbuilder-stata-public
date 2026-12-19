@@ -40,7 +40,7 @@ Requires Stata 16.0 or newer. No hard dependencies.
 
 ## Quick start
 
-**Workflow A — the data already exists.** Point `data()` at a folder of files
+**Workflow A: the data already exists.** Point `data()` at a folder of files
 (and/or `url()` at a source address). `projectbuilder` copies the files into
 `01_raw/` and builds the documentation. The conversion into
 `01_raw/_converted/` requires `convertanything`, and the append into
@@ -60,7 +60,7 @@ Check that `02_cleaned/CountyBudgets_analytic.dta` exists before running
 `300_labels.do`, which opens it. If the optional companions were missing, the
 file is not there yet and `300_labels.do` stops with `r(601)`.
 
-**Workflow B — data later.** Scaffold now with no `data()`/`url()`, drop files
+**Workflow B: data later.** Scaffold now with no `data()`/`url()`, drop files
 into `01_raw/` when they arrive, then rebuild. Every refresh is another
 `rebuild`; it never overwrites a do-file you have edited unless you add
 `replace`:
@@ -156,8 +156,8 @@ with clickable install commands.
 
 Three of the companions form one provenance chain with projectbuilder:
 `combineall` stamps `char[source]` on every variable it harmonizes while
-building the analytic file, the generated `300_labels.do` invites
-`srctag` to add what those stamps lack (agency, vintage, URL), and
+building the analytic file, the generated `300_labels.do` has a commented
+`srctag` call where you add what those stamps leave out (agency, vintage, URL), and
 `datadictionary` harvests it all into a codebook workbook a client can
 read without Stata. The srctag package's help files document the full
 chain (`help srctag`, section "The ecosystem").
@@ -169,11 +169,11 @@ When `webdoc2` is absent, `projectbuilder` writes a plain but complete
 
 `projectbuilder` is `rclass` and stores:
 
-- `r(project)` — project label (slashes become underscores)
-- `r(path)` — absolute path of the project folder
-- `r(nraw)` — number of files in `01_raw/`
-- `r(nconverted)` — number of `.dta` files in `01_raw/_converted/`
-- `r(rebuilt)` — `1` if this call refreshed an existing project, else `0`
+- `r(project)`: project label (slashes become underscores)
+- `r(path)`: absolute path of the project folder
+- `r(nraw)`: number of files in `01_raw/`
+- `r(nconverted)`: number of `.dta` files in `01_raw/_converted/`
+- `r(rebuilt)`: `1` if this call refreshed an existing project, else `0`
 
 `projectbuilder sitebuild` stores `r(nprojects)` (projects cataloged) and
 `r(catalog)` (path of the catalog page). `projectbuilder check` stores
@@ -187,7 +187,7 @@ projectbuilder check
 ```
 
 `sitebuild` scans a base folder (default the current one) for projects, meaning
-folders holding `_documentation/_project_meta.txt`, and writes
+folders that contain `_documentation/_project_meta.txt`, and writes
 `projects_index.html` and `projects_index.md` there. A first-level folder with
 no metadata file is searched one level down, so a `Source/Subsource` project
 such as `projectbuilder Agency/Extract` is cataloged as `Agency/Extract`.
@@ -197,8 +197,8 @@ commands.
 ## Your data in memory
 
 `projectbuilder` leaves the dataset in memory exactly as it found it. The
-automatic pass does load data — `convertanything` runs with `clear`, and
-`combineall` does its own `use` and `save` — so the command wraps that pass in
+automatic pass does load data (`convertanything` runs with `clear`, and
+`combineall` does its own `use` and `save`), so the command wraps that pass in
 `preserve`. Scaffolding or refreshing in the middle of an analysis session does
 not cost you your data. `noautoconvert` skips the pass, and with it the
 `preserve`.
@@ -206,7 +206,7 @@ not cost you your data. `noautoconvert` skips the pass, and with it the
 ## Testing
 
 `test_projectbuilder.do` scaffolds into a temporary directory and checks both
-workflows, the rebuild idempotence and edit-preservation guarantee, metadata
+workflows, rebuild idempotence and the preservation of edited do-files, metadata
 preservation across a rebuild, the seeded-`_converted/` combine path, the
 clobber refusal (602), name and option validation (198), nesting, HTML escaping,
 and the generated control file. It runs every example printed in the help file
@@ -216,7 +216,7 @@ pipeline the package writes cannot break unnoticed. Synthetic data only;
 nothing is committed.
 
 If you installed rather than cloned, get the file first with `net get
-projectbuilder` (see [Install](#install)); it lands in the current directory.
+projectbuilder` (see [Install](#install)); it is saved in the current directory.
 
 The test finds the package itself: it uses the first of an argument, an
 existing `$pkgroot`, the current directory, or `findfile projectbuilder.ado`.
@@ -231,13 +231,13 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 ## Changes in 2.1.2
 
 - `projectbuilder sitebuild` also catalogs projects made with the
-  `Source/Subsource` form, which sit one level down (`Agency/Extract`).
-  Before, they were left out of the catalog without a word.
+  `Source/Subsource` form, which are one level down (`Agency/Extract`).
+  Before, they were left out of the catalog without a message.
 - The fixed heading colors of the fallback header and the catalog page are
   now documented.
 - The version stamped into generated files and pages is current (it still
   said v2.1.0).
-- The test battery quotes its tempfiles (it failed when `TMPDIR` held a
+- The test battery quotes its tempfiles (it failed when `TMPDIR` contained a
   space) and points its unreachable-URL tests at `127.0.0.1:9` instead of
   real domains.
 
@@ -258,19 +258,19 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 - **Self-contained documentation render.** projectbuilder now writes
   `header_fallback.html` into every project, and the generated `_runall.do`
   stages it under the name webdoc2's `wdinit` looks for whenever no
-  `header.html` is installed — then removes it after the render. The old
+  `header.html` is installed, then removes it after the render. The old
   requirement to `net get webdoc2` and move its ancillary `header.html`
   onto the adopath is gone; a webdoc2 render succeeds with nothing
   installed beyond `webdoc` and `webdoc2` themselves. The fallback header
-  has no CDN links, so rendered pages read correctly offline.
+  has no CDN links, so rendered pages display correctly offline.
 - **`projectbuilder sitebuild`** scans a base folder for projects and
   writes `projects_index.html` + `projects_index.md`: one catalog page
   linking every project's documentation site with its recorded metadata.
   A folder of isolated project sites becomes a browsable portfolio.
 - **`projectbuilder check`** prints one table covering every optional
-  companion — installed or missing, what it adds, and the exact install
-  command, clickable — replacing the install hints that were scattered
-  across five different moments of a run. Stores `r(missing)` and
+  companion (installed or missing, what it adds, and the exact install
+  command, clickable), replacing the install hints that were scattered
+  across five different points in a run. Stores `r(missing)` and
   `r(nmissing)` for scripts.
 - **Per-stage run log.** The generated control file's run-all block times
   each pipeline stage and appends a line to `_documentation/run_log.txt`;
@@ -289,10 +289,10 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 - The generated `400_data_profiler.do` runs under the `version 16.0` pin that
   `000_control.do` sets. It used to emit Stata 17 `table, statistic()` syntax
   and stop with r(198).
-- `builddocs` renders. The generated `_runall.do` now carries a literal
+- `builddocs` renders. The generated `_runall.do` now contains a literal
   documentation path instead of `$docs`, which is undefined at the point
   `projectbuilder` runs that file.
-- A backtick in any option value is refused up front, naming the option. It
+- A backtick in any option value is rejected up front with an error that names the option. It
   used to abort partway through and leave a half-built folder that blocked the
   corrected re-run with 602.
 - A tilde in a value survives into the generated files. `url(".../~Dave/...")`
@@ -307,7 +307,7 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 First-run clarity, from watching new readers work through the help:
 
 - The "Next steps" block no longer tells you to review an analytic file that was
-  never created. Without the optional companions — the default state — it now
+  never created. Without the optional companions (the default state), it now
   says the file is missing and gives the two ways to get one.
 - A `data()` folder that does not exist is reported as an error rather than a
   passing note, so an empty project no longer looks like a success.
@@ -340,8 +340,9 @@ What the command prints now matches the help around it:
   `000_control.do`, which the help had claimed all along.
 - `Readme.md` gets Markdown escaping rather than HTML: `R&D` stayed `R&amp;D`
   in a file people read raw.
-- Warnings when the converted count does not match the raw count — same-stem
-  files overwriting each other, or stale output from a raw file since deleted.
+- The command now warns when the converted count does not match the raw count,
+  as when same-stem files overwrite each other or stale output remains from a
+  raw file since deleted.
 - `path()` naming an existing file says so instead of "not found".
 
 And one defect in the code the package *generates*, found by running the
@@ -349,7 +350,7 @@ generated pipeline rather than only inspecting it:
 
 - `300_labels.do` called `descsave using "<file>.xlsx", ... replace`. `descsave`
   has no top-level `replace`, and its `using` names the file to *describe*, not
-  the output — so on any machine where `descsave` was installed the file stopped
+  the output, so on any machine where `descsave` was installed the file stopped
   with `r(198)`. Everyone else hit the "not installed" branch, which is why it
   went unseen. It now calls `descsave, list(...) saving("<file>.dta", replace)`
   and exports that to `.xlsx` with `export excel`, wrapped in `preserve` so the
@@ -358,9 +359,9 @@ generated pipeline rather than only inspecting it:
 
 An independent clean-room pass then found two more, both in `builddocs`:
 
-- The webdoc2 render landed in `_documentation/index.html`, while the run's
+- The webdoc2 render was written to `_documentation/index.html`, while the run's
   `Docs:` pointer, the help, and the README all name
-  `_documentation/website/index.html` — so the page you were sent to was always
+  `_documentation/website/index.html`, so the page you were sent to was always
   the built-in fallback, never the rendered one. The generated `_runall.do` now
   copies the rendered page into `website/`.
 - `builddocs` reported `rendered.` even when webdoc2 had failed, because the
@@ -369,9 +370,9 @@ An independent clean-room pass then found two more, both in `builddocs`:
 
 Also: a tilde in the *filename* part of `url()` was still corrupted on its way
 into `100_data_download.do` (`.../~Dataset.csv` became `$raw/$ataset.csv`, which
-downloads into a hidden `.csv`); the `Rerun:` hint now always carries `path()`,
+downloads into a hidden `.csv`); the `Rerun:` hint now always includes `path()`,
 so it is portable even for a project built in the current directory; the `.pkg`
-description no longer promises an analytic file that a companion-free install
+description no longer mentions an analytic file that a companion-free install
 does not produce; and the README says how to obtain the test file after a
 `net install`.
 
