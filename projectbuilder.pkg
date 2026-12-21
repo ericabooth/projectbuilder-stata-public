@@ -16,8 +16,9 @@ d file is written by the program, no template folder), uses only Stata's
 d cross-platform file commands, and never overwrites an existing project.
 d
 d Optional companions add power when installed but are never required:
-d convertanything and combineall (author's GitHub), descsave (SSC),
-d srctag/srcfind (author's GitHub), and webdoc2 (author's GitHub).
+d convertanything, combineall, srctag/srcfind, datadictionary, and
+d descsave (all on SSC), and webdoc2 (author's GitHub; needs webdoc,
+d which is on SSC).
 d
 d Requires: Stata 16.0 or newer.
 d
@@ -45,7 +46,7 @@ d Authors: Eric A. Booth, Sr Researcher, Texas 2036
 d          Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 d Support: eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261130
+d Distribution-Date: 20261220
 d
 f projectbuilder.ado
 f projectbuilder.sthlp
