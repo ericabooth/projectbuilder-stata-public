@@ -248,9 +248,9 @@ updates either way.{p_end}
 this option only makes it prettier. The render needs nothing beyond webdoc2
 itself: projectbuilder writes {cmd:header_fallback.html} into every project,
 and the render stages it automatically when webdoc2's own themed header is
-not installed. The render runs {cmd:_documentation/_runall.do}, so its output
-appears in your log, and a failure is caught: the built-in {cmd:index.html}
-is kept and the run still succeeds.{p_end}
+not installed. The render runs {cmd:_documentation/_runall.do} quietly, and
+{cmd:projectbuilder} prints whether it finished. A failure is caught: the
+built-in {cmd:index.html} is kept and the run still succeeds.{p_end}
 
 {phang}
 {opt noautoconvert} skips the automatic {cmd:convertanything} and
@@ -374,10 +374,11 @@ later, when you run {cmd:300_labels.do}, so their notes are written inside that 
 and appear only when you run it.{p_end}
 
 {p2colset 8 26 28 2}{...}
-{p2col:{bf:convertanything}}bulk-convert mixed formats in {cmd:01_raw/} to {cmd:.dta} in {cmd:01_raw/_converted/} (author's GitHub){p_end}
-{p2col:{bf:combineall}}append or merge the converted files into the analytic file (author's GitHub){p_end}
+{p2col:{bf:convertanything}}bulk-convert mixed formats in {cmd:01_raw/} to {cmd:.dta} in {cmd:01_raw/_converted/} (SSC: {cmd:ssc install convertanything}){p_end}
+{p2col:{bf:combineall}}append or merge the converted files into the analytic file (SSC: {cmd:ssc install combineall}){p_end}
 {p2col:{bf:descsave}}write a codebook (.dta plus .xlsx) from {cmd:300_labels.do} (SSC: {cmd:ssc install descsave}){p_end}
-{p2col:{bf:srctag} / {bf:srcfind}}tag and search each variable's source lineage (author's GitHub){p_end}
+{p2col:{bf:srctag} / {bf:srcfind}}tag and search each variable's source lineage (SSC: {cmd:ssc install srctag}){p_end}
+{p2col:{bf:datadictionary}}codebook workbook that harvests srctag's tags; run it yourself after tagging (SSC: {cmd:ssc install datadictionary}){p_end}
 {p2col:{bf:webdoc2}}render a richer {cmd:index.html} (author's GitHub; needs {cmd:ssc install webdoc}, and see the note below){p_end}
 {p2colreset}{...}
 
@@ -389,9 +390,10 @@ project's {cmd:_documentation/} on every run. When webdoc2's own themed
 {cmd:_documentation/}), the render uses that instead; the fallback is
 self-contained (no CDN links), so the page displays correctly offline and inside
 networks that block external fetches. The fallback header and the
-{cmd:sitebuild} catalog page use fixed heading colors (navy {cmd:#1b2d55} with
-an orange {cmd:#d44500} rule); they are cosmetic only. For your own colors, put
-your own {cmd:header.html} in {cmd:_documentation/}. To install the renderer:{p_end}
+{cmd:sitebuild} catalog page use fixed heading colors (navy {cmd:#1b2d55}, with
+an orange {cmd:#d44500} rule in the fallback header); they are cosmetic only.
+For your own colors, put your own {cmd:header.html} in
+{cmd:_documentation/}. To install the renderer:{p_end}
 
 {cmd}{...}
         . ssc install webdoc
@@ -418,9 +420,12 @@ leave {cmd:01_raw/} for data.{p_end}
 
 {pstd}
 The analytic file is a straight append of the converted files and contains no
-column that records which raw file each row came from. If you need that, add it in
-{cmd:200_data_management.do}, or install {cmd:srctag}, which is what it is
-for.{p_end}
+column that records which raw file each row came from. If you need that, add
+{cmd:fileid(srcfile)} to the {cmd:combineall} call in
+{cmd:200_data_management.do} and run that file; {cmd:srcfile} then has the name
+of the converted file each row came from. Run the file again after a
+{opt rebuild}, which repeats the plain append without that column. For
+variables, {cmd:srctag} records where each one came from.{p_end}
 
 {pstd}
 The convert-then-combine chain is the main step in {cmd:200_data_management.do}:
@@ -456,8 +461,8 @@ are skipped, so mixed directories are fine:{p_end}
 {pstd}
 {bf:projectbuilder check} prints one table covering every optional
 companion: installed or missing, what it adds, and the exact install
-command, clickable. This replaces the install hints that v2.0.1 printed
-at five different points in a run. It stores the missing names in
+command, clickable. It gathers the install hints that a run and the generated
+do-files print at separate points. It stores the missing names in
 {cmd:r(missing)} and their count in {cmd:r(nmissing)}, so a setup script
 can act on the answer:{p_end}
 
@@ -535,8 +540,9 @@ pin by hand if the project comes to depend on newer syntax.{p_end}
 {pstd}
 The metadata options are recorded once and reused. {cmd:projectbuilder} writes
 {opt description()}, {opt url()}, {opt topic()}, {opt publicfacing()},
-{opt timeline()}, {opt othernotes()}, {opt outcomes()}, {opt over()}, and the
-creation date into {cmd:_documentation/_project_meta.txt}, one {cmd:key=value}
+{opt timeline()}, {opt othernotes()}, {opt outcomes()}, {opt over()},
+{opt descsave}, and the creation date into
+{cmd:_documentation/_project_meta.txt}, one {cmd:key=value}
 per line. On any later call, each value the call does not supply is read back
 from that file. A bare {cmd:projectbuilder MyProject, rebuild} therefore keeps
 the description and topic it was given at scaffold time instead of replacing

@@ -26,6 +26,10 @@ net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/p
 help projectbuilder
 ```
 
+The `check` and `sitebuild` subcommands need version 2.1.0 or newer. Earlier
+versions read `check` as a project name and build a project folder called
+`check`. Type `which projectbuilder` to see the version you have.
+
 `net install` copies the command and its help file. The test battery ships as an
 ancillary file, so fetch it separately if you want to run it:
 
@@ -114,7 +118,7 @@ Stata. Raise it by hand if the project needs newer syntax.
 ## Recorded metadata
 
 `description()`, `url()`, `topic()`, `publicfacing()`, `timeline()`,
-`othernotes()`, `outcomes()`, `over()`, and the creation date are written to
+`othernotes()`, `outcomes()`, `over()`, `descsave`, and the creation date are written to
 `_documentation/_project_meta.txt` as `key=value` lines and read back on every
 later call. A bare `rebuild` therefore keeps the metadata recorded at scaffold
 time instead of resetting it to placeholders; an option given on the current
@@ -147,19 +151,22 @@ automatic pass skips that step, and a one-line note names the install command.
 and the render stages it automatically when webdoc2's own themed
 `header.html` is not installed. (Before v2.1.0 this took a manual `net get`
 plus an adopath move; that step is gone.) The fallback header and the
-`sitebuild` catalog page use fixed heading colors (navy `#1b2d55` with an
-orange `#d44500` rule); they are cosmetic only. For your own colors, put your
-own `header.html` in `_documentation/`.
+`sitebuild` catalog page use fixed heading colors (navy `#1b2d55`, with an
+orange `#d44500` rule in the fallback header); they are cosmetic only. For your
+own colors, put your own `header.html` in `_documentation/`.
 
-Run `projectbuilder check` to see every companion's status in one table,
-with clickable install commands.
+Run `projectbuilder check` (version 2.1.0 or newer) to see every companion's
+status in one table, with clickable install commands.
 
 Three of the companions form one provenance chain with projectbuilder:
-`combineall` stamps `char[source]` on every variable it harmonizes while
-building the analytic file, the generated `300_labels.do` has a commented
+`combineall` stamps `char[source]` on each variable it renames through a
+rename map (`map()`), the generated `300_labels.do` has a commented
 `srctag` call where you add what those stamps leave out (agency, vintage, URL), and
 `datadictionary` harvests it all into a codebook workbook a client can
-read without Stata. The srctag package's help files document the full
+read without Stata. The `combineall` call that projectbuilder writes has no
+`map()`. If column names change between files, add one in
+`200_data_management.do`, and run that file again after a `rebuild`, which
+repeats the plain append. The srctag package's help files document the full
 chain (`help srctag`, section "The ecosystem").
 
 When `webdoc2` is absent, `projectbuilder` writes a plain but complete
@@ -185,6 +192,8 @@ When `webdoc2` is absent, `projectbuilder` writes a plain but complete
 projectbuilder sitebuild [, path(folder) title(text)]
 projectbuilder check
 ```
+
+Both need version 2.1.0 or newer (see Install).
 
 `sitebuild` scans a base folder (default the current one) for projects, meaning
 folders that contain `_documentation/_project_meta.txt`, and writes
@@ -269,8 +278,8 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
   A folder of isolated project sites becomes a browsable portfolio.
 - **`projectbuilder check`** prints one table covering every optional
   companion (installed or missing, what it adds, and the exact install
-  command, clickable), replacing the install hints that were scattered
-  across five different points in a run. Stores `r(missing)` and
+  command, clickable). It gathers the install hints that a run and the
+  generated do-files print at separate points. Stores `r(missing)` and
   `r(nmissing)` for scripts.
 - **Per-stage run log.** The generated control file's run-all block times
   each pipeline stage and appends a line to `_documentation/run_log.txt`;
@@ -375,6 +384,14 @@ so it is portable even for a project built in the current directory; the `.pkg`
 description no longer mentions an analytic file that a companion-free install
 does not produce; and the README says how to obtain the test file after a
 `net install`.
+
+## Companion book
+
+`projectbuilder` is used in Chapters 2 and 6 of:
+
+Booth, E. A., and E. Teas. January 2027. *Applied Program Evaluation Using Stata:
+A Practical Workflow from Data to Deliverables*. Austin, TX: Applied Evidence Press.
+<https://ericabooth.github.io/applied-evaluation-stata/>
 
 ## Authors
 
