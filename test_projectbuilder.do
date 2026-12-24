@@ -381,8 +381,8 @@ foreach g in root raw converted cleaned output code docs {
 }
 
 *=======================================================================*
-* v2.0.1 REGRESSION TESTS                                               *
-* One test per defect fixed in 2.0.1.  Each says what used to happen.   *
+* TESTS OF SINGLE BEHAVIORS                                             *
+* The title of each test says what must hold.                           *
 *=======================================================================*
 
 * TEST k ran the generated control file, which begins with -clear all-.
@@ -404,8 +404,6 @@ di as text `"test_projectbuilder: resumed with work = $work"'
 di as text "{hline 70}"
 di as text "TEST l: the auto-convert pass leaves the data in memory alone"
 di as text "{hline 70}"
-* Used to: -convertanything, clear- and -combineall- ran in the caller's
-* frame, so scaffolding a project threw away the user's dataset silently.
 projectbuilder MemKeep, path("$work") description("memory guard")
 clear
 set obs 3
@@ -431,9 +429,6 @@ assert _N == `n_before'
 di as text "{hline 70}"
 di as text "TEST m: a backtick is refused before anything is created"
 di as text "{hline 70}"
-* Used to: the run got as far as building the folder tree, then died with a
-* bare "invalid syntax".  The half-built folder then blocked the corrected
-* re-run with 602, so the user could not simply fix the typo and retry.
 capture noisily projectbuilder Tick, path("$work") description("don`t do this")
 assert _rc == 198
 local pbdir "$work/Tick"
@@ -457,10 +452,6 @@ assert !`pbisdir'
 di as text "{hline 70}"
 di as text "TEST n: a tilde survives into the generated files"
 di as text "{hline 70}"
-* Used to: pb_wl substituted its own ~D/~B markers on the finished line, so
-* url("http://127.0.0.1:9/~Dave/data.csv") was written out as
-* ".../$ave/data.csv" -- silently, and only in the do-files, so the docs and
-* the code disagreed.
 projectbuilder Tilde, path("$work") noautoconvert ///
     url("http://127.0.0.1:9/~Dave/data.csv") description("~Daily refresh")
 loadlines "$work/Tilde/_code/100_data_download.do"
@@ -497,9 +488,6 @@ assert r(N) == 1
 di as text "{hline 70}"
 di as text "TEST o: a relative path() still yields an absolute r(path)/\$root"
 di as text "{hline 70}"
-* Used to: path() was carried through verbatim, so a relative path produced a
-* relative r(path) and a relative -global root- in 000_control.do -- both
-* documented as absolute, and the control file has to survive being moved.
 local pwd_before `"`c(pwd)'"'
 quietly cd "$work"
 capture mkdir "relbase"
@@ -528,10 +516,6 @@ confirm file `"$work/TrailSlash/_code/000_control.do"'
 di as text "{hline 70}"
 di as text "TEST p: _runall.do carries a literal docs path, not \$docs"
 di as text "{hline 70}"
-* Used to: the generated _runall.do did -cd "$docs"-, but projectbuilder runs
-* that file itself under -builddocs-, before 000_control.do has ever run.  So
-* $docs was empty and the cd went somewhere else entirely -- in a session
-* where another project's control file HAD run, it went to that project.
 macro drop docs
 projectbuilder Runall, path("$work")
 loadlines "$work/Runall/_documentation/_runall.do"
@@ -545,9 +529,6 @@ assert `"`c(pwd)'"' == `"`pwd_before'"'
 di as text "{hline 70}"
 di as text "TEST q: the generated profiler runs under the version 16.0 pin"
 di as text "{hline 70}"
-* Used to: 400_data_profiler.do emitted -table `g', statistic(...)-, which is
-* Stata 17 syntax, while 000_control.do pins -version 16.0-.  The shipped
-* pipeline therefore stopped with r(198) on its own generated code.
 projectbuilder Prof, path("$work") outcomes(price mpg) over(foreign)
 sysuse auto, clear
 quietly save "$work/Prof/02_cleaned/Prof_analytic.dta", replace
@@ -561,10 +542,6 @@ assert _rc == 0
 di as text "{hline 70}"
 di as text "TEST r: recorded metadata survives \$, ~ and a stray backtick"
 di as text "{hline 70}"
-* Used to: the read-back did -local `m' `"`mval'"'-, a bare re-expansion.  A
-* recorded $ was eaten and the damaged value written back over the original;
-* a recorded backtick stopped the run, permanently, on every later rebuild.
-* The help file invites hand-editing this file, so it has to survive it.
 projectbuilder MetaChar, path("$work") description("placeholder") noautoconvert
 tempname mch
 file open `mch' using "$work/MetaChar/_documentation/_project_meta.txt", write text replace
@@ -599,9 +576,6 @@ assert r(N) == 1
 di as text "{hline 70}"
 di as text "TEST s: a base that cannot be written names the folder, not a do-file"
 di as text "{hline 70}"
-* Used to: every mkdir was captured and only the BASE was checked, so on a
-* read-only base the tree silently failed to appear and the run carried on to
-* the first -file open-, stopping with a bare r(603) about a do-file.
 capture noisily projectbuilder NoSuchBase, path("$work/missing/deeper")
 assert _rc == 601
 
@@ -624,9 +598,6 @@ else di as text "  (skipped the unwritable-base half: needs chmod)"
 di as text "{hline 70}"
 di as text "TEST t: data() reports files it could not copy"
 di as text "{hline 70}"
-* Used to: -capture copy- swallowed the failure and only successes were
-* counted, so an unreadable source file dropped out of the analytic file and
-* the run still printed OK.
 mkdir "$work/_src3"
 sysuse auto, clear
 quietly export delimited using "$work/_src3/ok1.csv", replace
@@ -655,8 +626,6 @@ confirm file "$work/Skipper/01_raw/ok2.csv"
 di as text "{hline 70}"
 di as text "TEST u: pb_count survives a folder it cannot list"
 di as text "{hline 70}"
-* Used to: -local list : dir- inside the counter was uncaptured, so a missing
-* or clobbered 01_raw/_converted aborted the whole run with a bare r(601).
 projectbuilder Counted, path("$work") noautoconvert
 capture rmdir "$work/Counted/01_raw/_converted"
 * put a plain FILE where the folder should be: -: dir- errors on that too
@@ -672,8 +641,7 @@ di as text "{hline 70}"
 di as text "TEST v: the documented examples run as written"
 di as text "{hline 70}"
 * The Examples section of projectbuilder.sthlp is meant to be runnable top to
-* bottom in one directory.  It used to re-scaffold a project an earlier
-* section had already created, so reading the help and typing along hit 602.
+* bottom in one directory.
 *
 * Run them from a directory whose name contains a space.  That is the ordinary
 * case on Windows ("C:\Users\First Last\...") and on Mac ("~/My Drive/..."),
@@ -843,9 +811,7 @@ end
 di as text "{hline 70}"
 di as text "TEST x0: Workflow A and the Quick start run exactly as printed"
 di as text "{hline 70}"
-* Workflow A's worked example used to read from a folder called budget_drop
-* that the help never told you to create, so the first thing a reader ran
-* produced an empty project and a green OK.  Step 1 now makes the folder.
+* Step 1 of Workflow A makes the folder that the later steps read from.
 mkdir "$work/_wfa"
 local pwd_before `"`c(pwd)'"'
 quietly cd "$work/_wfa"
@@ -897,15 +863,10 @@ di as text "{hline 70}"
 di as text "TEST x: what a first-time user is told when the companions are absent"
 di as text "{hline 70}"
 * A new user on a bare install has neither convertanything nor combineall, so
-* nothing is converted and no analytic file appears.  The summary used to end
-* "projectbuilder OK" and then tell them to "Review 02_cleaned/<proj>_analytic
-* .dta" -- a file that was never created.  Drop PLUS from the adopath to
-* reproduce a bare install even on a machine where the companions ARE present.
-* Drop PLUS to simulate a machine without the optional companions.  Remember
-* where it was: -adopath - PLUS- is not undone by anything later in this file,
-* and forgetting to put it back silently disables convertanything, combineall,
-* descsave and webdoc2 for EVERY test after this one -- which quietly turned
-* their checks into no-ops.
+* nothing is converted and no analytic file appears, and the summary must say
+* so.  Drop PLUS from the adopath to simulate a machine without the companions.
+* The path is put back afterward, because the later tests need convertanything,
+* combineall, descsave, and webdoc2.
 local pk       `"$pkgroot"'
 local plusdir  `"`c(sysdir_plus)'"'
 capture which convertanything
@@ -935,9 +896,6 @@ assert (_rc == 0) == `hadconv'           // as reachable as before PLUS was drop
 di as text "{hline 70}"
 di as text "TEST y: data() that does not exist is reported, not glossed over"
 di as text "{hline 70}"
-* Workflow A's first worked example used to be run verbatim against a folder
-* that did not exist; the run said so in passing and then printed OK, so the
-* reader's first project was empty and looked successful.
 capture noisily projectbuilder Missing, path("$work") data("$work/no_such_drop")
 assert _rc == 0                          // still a usable scaffold
 assert r(nraw) == 0
@@ -1047,7 +1005,7 @@ assert r(N) >= 1
 di as text "{hline 70}"
 di as text "TEST cc: publicfacing() trims, othernotes is echoed, description reaches _code/"
 di as text "{hline 70}"
-* publicfacing("yes ") used to be rejected with 198 over one trailing space
+* publicfacing("yes ") with a trailing space is accepted
 projectbuilder Pf, path("$work") publicfacing("Yes ") ///
     othernotes("sent by the county in August") description("A tidy description")
 loadlines "$work/Pf/_documentation/Readme.md"
@@ -1061,12 +1019,7 @@ assert r(N) == 1
 di as text "{hline 70}"
 di as text "TEST dd: every generated do-file actually RUNS"
 di as text "{hline 70}"
-* The battery used to check what the generated files CONTAIN, and ran only
-* 000_control.do.  That let a real defect ship in 300_labels.do: the descsave
-* block passed a -replace- option that -descsave- does not have, so on any
-* machine where descsave IS installed the file stopped with r(198).  The
-* "not installed" branch is what everyone else hits, which is why nobody saw
-* it.  Run all seven, in order, and require rc 0 from each.
+* Run all seven, in order, and require rc 0 from each.
 mkdir "$work/_gen"
 local pwd_before `"`c(pwd)'"'
 quietly cd "$work/_gen"
@@ -1134,12 +1087,9 @@ adopath ++ "$pkgroot"
 di as text "{hline 70}"
 di as text "TEST ee: builddocs renders into website/ with NO header install step"
 di as text "{hline 70}"
-* v2.0.1 history: webdoc2 wrote index.html beside index.do (never reaching
-* website/), _runall.do swallowed the error, and the render depended on
-* webdoc2's header.html being fetched and moved onto the adopath by hand.
-* v2.1.0 promise: projectbuilder writes header_fallback.html into every
-* project, index.do falls back to it, and a webdoc2 render succeeds with
-* nothing installed beyond webdoc2 itself.
+* projectbuilder writes header_fallback.html into every project, index.do
+* falls back to it, and a webdoc2 render succeeds with nothing installed
+* beyond webdoc2 itself.
 mkdir "$work/_docs"
 local pwd_before `"`c(pwd)'"'
 quietly cd "$work/_docs"
@@ -1231,8 +1181,7 @@ capture noisily projectbuilder sitebuild, path("$work/_site/nope")
 assert _rc == 601
 di as text "  sitebuild cataloged 2 projects and skipped the impostor"
 
-* v2.1.2: a Source/Subsource project sits one level down and is cataloged
-* too (it used to be left out without a word).
+* A Source/Subsource project sits one level down and is cataloged too.
 mkdir "$work/_site2"
 quietly cd "$work/_site2"
 projectbuilder TopOne, description("top-level project")
@@ -1352,10 +1301,7 @@ di as text "  change report named the changed file and counted the rest"
 di as text "{hline 70}"
 di as text "TEST jj: a leading ~ in path() means the home folder, never a ~ folder"
 di as text "{hline 70}"
-* Used to: path("~/x") was taken as relative and joined to the current
-* directory, so it failed with "base path not found -- <cwd>/~/x", and
-* path("~") scaffolded into a literal folder named ~ under the cwd.  This
-* test must not write into the real home folder, so it points at a
+* This test must not write into the real home folder, so it points at a
 * home subfolder that does not exist: projectbuilder creates one level
 * only, so nothing is made, and the messages show where ~ resolved.
 local pwd_before `"`c(pwd)'"'
