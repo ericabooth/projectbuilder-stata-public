@@ -22,7 +22,7 @@ ssc install projectbuilder
 From GitHub (version 2.1.2, the latest):
 
 ```stata
-net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace force
+net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
 help projectbuilder
 ```
 
