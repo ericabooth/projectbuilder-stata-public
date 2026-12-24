@@ -12,17 +12,16 @@
 *! no shell calls.  Companion to "Applied Program Evaluation Using Stata".
 *! Support: eric.a.booth@gmail.com
 *!
-*! v2.1.2: sitebuild also catalogs Source/Subsource projects one level
-*!         down; the version stamped into generated files is current.
-*! v2.1.1: a leading ~ in path(), sitebuild path(), and data() means the
-*!         home folder (HOME; USERPROFILE on Windows), not a relative
-*!         folder named ~ under the current directory.
-*! v2.1.0: the webdoc2 render is self-contained (a fallback header ships
-*!         inside every project, so no net get / adopath step); new
-*!         -sitebuild- subcommand writes a catalog page across projects;
-*!         new -check- subcommand reports every optional companion in one
-*!         table; the generated control file logs per-stage runtimes; raw
-*!         files are checksummed so a rebuild reports new/changed/unchanged.
+*
+* 2.1.2  09nov2026  sitebuild also catalogs Source/Subsource projects
+* 2.1.1  09nov2026  a leading ~ in path(), sitebuild path(), and data() means the
+*                   home folder (HOME; USERPROFILE on Windows)
+* 2.1.0  08aug2026  the documentation render needs only webdoc and webdoc2;
+*                   sitebuild and check subcommands; per-stage run log; a rebuild
+*                   reports new, changed, and unchanged raw files
+* 2.0.1  31jul2026  data in memory preserved; builddocs writes website/index.html;
+*                   ~ and $ in option values; Quick start in the help file
+* 2.0.0  07jul2026  rewrite for Stata 16
 
 program define projectbuilder, rclass
     version 16

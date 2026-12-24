@@ -26,9 +26,8 @@ net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/p
 help projectbuilder
 ```
 
-The `check` and `sitebuild` subcommands need version 2.1.0 or newer. Earlier
-versions read `check` as a project name and build a project folder called
-`check`. Type `which projectbuilder` to see the version you have.
+The `check` and `sitebuild` subcommands need version 2.1.0 or newer. Type
+`which projectbuilder` to see the version you have.
 
 `net install` copies the command and its help file. The test battery ships as an
 ancillary file, so fetch it separately if you want to run it:
@@ -149,8 +148,7 @@ automatic pass skips that step, and a one-line note names the install command.
 `webdoc2` needs no extra step: projectbuilder writes a self-contained
 `header_fallback.html` into every project's `_documentation/` on every run,
 and the render stages it automatically when webdoc2's own themed
-`header.html` is not installed. (Before v2.1.0 this took a manual `net get`
-plus an adopath move; that step is gone.) The fallback header and the
+`header.html` is not installed. The fallback header and the
 `sitebuild` catalog page use fixed heading colors (navy `#1b2d55`, with an
 orange `#d44500` rule in the fallback header); they are cosmetic only. For your
 own colors, put your own `header.html` in `_documentation/`.
@@ -237,153 +235,37 @@ stata-mp -b do test_projectbuilder.do
 stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 ```
 
-## Changes in 2.1.2
+## Changelog
 
-- `projectbuilder sitebuild` also catalogs projects made with the
-  `Source/Subsource` form, which are one level down (`Agency/Extract`).
-  Before, they were left out of the catalog without a message.
-- The fixed heading colors of the fallback header and the catalog page are
-  now documented.
-- The version stamped into generated files and pages is current (it still
-  said v2.1.0).
-- The test battery quotes its tempfiles (it failed when `TMPDIR` contained a
-  space) and points its unreachable-URL tests at `127.0.0.1:9` instead of
-  real domains.
-
-## Changes in 2.1.1
-
-- A leading `~` in `path()`, `projectbuilder sitebuild, path()`, and
-  `data()` now means the home folder (`HOME`; on Windows `USERPROFILE`,
-  then `HOMEDRIVE`+`HOMEPATH`). Before, `path("~/projects")` was joined to
-  the current directory and failed with a misleading "base path not
-  found", the help's own `sitebuild, path("~/projects")` example failed,
-  and `path("~")` silently scaffolded into a literal folder named `~`.
-- The test battery checks folders with Mata `direxists()` instead of
-  `confirm file "dir/."`, and its bare-install test no longer assumes the
-  optional companions were installed before it ran.
-
-## Changes in 2.1.0
-
-- **Self-contained documentation render.** projectbuilder now writes
-  `header_fallback.html` into every project, and the generated `_runall.do`
-  stages it under the name webdoc2's `wdinit` looks for whenever no
-  `header.html` is installed, then removes it after the render. The old
-  requirement to `net get webdoc2` and move its ancillary `header.html`
-  onto the adopath is gone; a webdoc2 render succeeds with nothing
-  installed beyond `webdoc` and `webdoc2` themselves. The fallback header
-  has no CDN links, so rendered pages display correctly offline.
-- **`projectbuilder sitebuild`** scans a base folder for projects and
-  writes `projects_index.html` + `projects_index.md`: one catalog page
-  linking every project's documentation site with its recorded metadata.
-  A folder of isolated project sites becomes a browsable portfolio.
-- **`projectbuilder check`** prints one table covering every optional
-  companion (installed or missing, what it adds, and the exact install
-  command, clickable). It gathers the install hints that a run and the
-  generated do-files print at separate points. Stores `r(missing)` and
-  `r(nmissing)` for scripts.
-- **Per-stage run log.** The generated control file's run-all block times
-  each pipeline stage and appends a line to `_documentation/run_log.txt`;
-  a failing stage is logged with its return code before the failure is
-  re-raised.
-- **Raw-file change report.** Every run records each raw file's `checksum`
-  in `_project_meta.txt`; a rebuild compares and prints how many raw files
-  are new, changed, and unchanged, naming the changed ones.
-- `sitebuild` and `check` are reserved words and cannot be used as project
-  names.
-
-## Changes in 2.0.1
-
-- The dataset in memory is preserved across the automatic convert/combine pass.
-  It used to be silently replaced by the converted file.
-- The generated `400_data_profiler.do` runs under the `version 16.0` pin that
-  `000_control.do` sets. It used to emit Stata 17 `table, statistic()` syntax
-  and stop with r(198).
-- `builddocs` renders. The generated `_runall.do` now contains a literal
-  documentation path instead of `$docs`, which is undefined at the point
-  `projectbuilder` runs that file.
-- A backtick in any option value is rejected up front with an error that names the option. It
-  used to abort partway through and leave a half-built folder that blocked the
-  corrected re-run with 602.
-- A tilde in a value survives into the generated files. `url(".../~Dave/...")`
-  used to be written out as `.../$ave/...`.
-- A `$` or a backtick recorded in `_project_meta.txt` survives a rebuild.
-- A relative `path()` is resolved, so `r(path)` and `$root` are absolute as
-  documented.
-- Failures are reported rather than swallowed: files `data()` could not copy, a
-  base that exists but is not writable, and directories that cannot be listed.
-- Directory tests use Mata's `direxists()` in place of `confirm file dir/.`.
-
-First-run clarity, from watching new readers work through the help:
-
-- The "Next steps" block no longer tells you to review an analytic file that was
-  never created. Without the optional companions (the default state), it now
-  says the file is missing and gives the two ways to get one.
-- A `data()` folder that does not exist is reported as an error rather than a
-  passing note, so an empty project no longer looks like a success.
-- `rebuild` on a project that does not exist still scaffolds one, which is what
-  makes it safe in a scheduled script, but it now says that is what it did. A
-  mistyped name used to look like a successful refresh. `r(rebuilt)` is `1` only
-  when an existing project was refreshed.
-- The help gained a Quick start, and Workflow A now creates the folder its
-  example reads from, so its first worked example runs as printed.
-- The Options section documents the `des()` / `desc` abbreviation split and the
-  fact that options changing a guarded do-file need `replace` to take effect.
-
-What the command prints now matches the help around it:
-
-- The `Rerun:` hint is copy-pasteable. It used to drop the `path()` you built
-  with, so pasting it from another directory made a second empty project, and
-  it printed a name with spaces unquoted, which the command itself rejects.
-- The console said "Method B" where the help says Workflow B.
-- `descsave` is recorded in `_project_meta.txt` like every other option. A bare
-  rebuild used to report it as `no`, and `rebuild replace` deleted the codebook
-  call it had written.
-- A bare rebuild says when `outcomes()`/`over()`/`descsave` were recorded but
-  `_code/` was left alone, and `replace` says when it overwrote your edits.
-  Nothing is archived automatically; the `_archive/` folders are yours.
-- `builddocs` runs the render quietly and reports one line either way. It used
-  to echo the whole of `_runall.do` and end in a bare `r(601)` that read as a
-  crash when it was caught.
-- `publicfacing()` trims surrounding spaces; `othernotes()` is echoed in the
-  summary like the other metadata; `description()` reaches the header of
-  `000_control.do`, which the help had claimed all along.
-- `Readme.md` gets Markdown escaping rather than HTML: `R&D` stayed `R&amp;D`
-  in a file people read raw.
-- The command now warns when the converted count does not match the raw count,
-  as when same-stem files overwrite each other or stale output remains from a
-  raw file since deleted.
-- `path()` naming an existing file says so instead of "not found".
-
-And one defect in the code the package *generates*, found by running the
-generated pipeline rather than only inspecting it:
-
-- `300_labels.do` called `descsave using "<file>.xlsx", ... replace`. `descsave`
-  has no top-level `replace`, and its `using` names the file to *describe*, not
-  the output, so on any machine where `descsave` was installed the file stopped
-  with `r(198)`. Everyone else hit the "not installed" branch, which is why it
-  went unseen. It now calls `descsave, list(...) saving("<file>.dta", replace)`
-  and exports that to `.xlsx` with `export excel`, wrapped in `preserve` so the
-  analytic file is still loaded afterwards. The test battery now runs all seven
-  generated do-files instead of only `000_control.do`.
-
-An independent clean-room pass then found two more, both in `builddocs`:
-
-- The webdoc2 render was written to `_documentation/index.html`, while the run's
-  `Docs:` pointer, the help, and the README all name
-  `_documentation/website/index.html`, so the page you were sent to was always
-  the built-in fallback, never the rendered one. The generated `_runall.do` now
-  copies the rendered page into `website/`.
-- `builddocs` reported `rendered.` even when webdoc2 had failed, because the
-  generated `_runall.do` swallowed the error and always returned 0. It now
-  propagates the return code, so a failure is reported as one.
-
-Also: a tilde in the *filename* part of `url()` was still corrupted on its way
-into `100_data_download.do` (`.../~Dataset.csv` became `$raw/$ataset.csv`, which
-downloads into a hidden `.csv`); the `Rerun:` hint now always includes `path()`,
-so it is portable even for a project built in the current directory; the `.pkg`
-description no longer mentions an analytic file that a companion-free install
-does not produce; and the README says how to obtain the test file after a
-`net install`.
+- **2.1.2** (2026-11-09): `projectbuilder sitebuild` also catalogs projects made
+  with the `Source/Subsource` form, which are one level down
+  (`Agency/Extract`).
+- **2.1.1** (2026-11-09): a leading `~` in `path()`,
+  `projectbuilder sitebuild, path()`, and `data()` means the home folder.
+- **2.1.0** (2026-08-08):
+  - The documentation page needs only `webdoc` and `webdoc2` to render, and it
+    displays offline.
+  - `projectbuilder sitebuild` writes one catalog page that links every
+    project's documentation in a base folder.
+  - `projectbuilder check` lists every optional companion, whether it is
+    installed, what it adds, and how to install it, with `r(missing)` and
+    `r(nmissing)` for scripts.
+  - The control file times each stage and writes `_documentation/run_log.txt`.
+  - A rebuild reports how many raw files are new, changed, and unchanged, and
+    names the changed ones.
+- **2.0.1** (2026-07-31):
+  - The dataset in memory is preserved while the raw files are converted and
+    combined.
+  - `builddocs` copies the rendered page to
+    `_documentation/website/index.html` and reports the result in one line.
+  - `300_labels.do` saves the `descsave` codebook as `.dta` and `.xlsx`.
+  - Option values may contain `~` and `$`, `path()` may be relative, and
+    `path()` and `data()` are checked before anything is written.
+  - The `Rerun:` hint always includes `path()`, `descsave` is recorded in
+    `_project_meta.txt`, and `r(rebuilt)` is 1 only when an existing project
+    was refreshed.
+  - The help file has a Quick start.
+- **2.0.0** (2026-07-07): first public version of the rewrite for Stata 16.
 
 ## Companion book
 

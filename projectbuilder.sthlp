@@ -401,11 +401,6 @@ For your own colors, put your own {cmd:header.html} in
 {txt}{...}
 
 {pstd}
-(Before v2.1.0 the render also required fetching webdoc2's ancillary
-{cmd:header.html} by hand and placing it on the adopath; that step is
-gone.){p_end}
-
-{pstd}
 {bf:Keep non-data files out of }{cmd:01_raw/}{bf:.} The automatic pass sends
 every file it finds there to {cmd:convertanything}, which reads delimited text
 by extension. A {cmd:README.txt} or a notes file next to the data is
@@ -640,10 +635,9 @@ The free-text options are written into do-files and documentation pages, so
 three characters need care.{p_end}
 
 {phang}
-{bf:Backtick.} Rejected, with an error naming the option. A backtick opens a
-macro reference Stata cannot close, and it used to stop the command partway
-through, after the folders had been made but before the do-files were written.
-Type an apostrophe instead.{p_end}
+{bf:Backtick.} Rejected, with an error naming the option, because a backtick
+opens a macro reference that Stata cannot close. The check runs before any
+folder is made. Type an apostrophe instead.{p_end}
 
 {phang}
 {bf:Dollar sign.} Stata expands globals while it parses the command line, so
