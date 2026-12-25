@@ -553,9 +553,10 @@ directly.{p_end}
 {pstd}
 The same file also contains one {cmd:rawsig=} line per raw file: the file's
 {helpb checksum}, recorded on every run. On a {opt rebuild},
-{cmd:projectbuilder} compares against last run's record and prints how many
-raw files are new, changed, and unchanged, naming the changed ones, so you can see
-when a refreshed extract has silently swapped a file. The lines
+{cmd:projectbuilder} compares against last run's record and, when that run
+recorded any raw files, prints how many are new, changed, and unchanged, naming
+the changed ones, so you can see when a refreshed extract has silently swapped a
+file. The lines
 are regenerated each run; there is nothing in them to maintain by
 hand.{p_end}
 

@@ -134,7 +134,8 @@ rebuild unless you edit one of them by hand.
 
 None are required. Each is detected with `capture which`; if it is missing,
 the generated do-file still contains the call (a working example), the
-automatic pass skips that step, and a one-line note names the install command.
+automatic pass skips that step, and a one-line note says which command is
+missing.
 
 | Package | What it adds | Install |
 |---------|--------------|---------|
