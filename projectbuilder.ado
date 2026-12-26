@@ -1,4 +1,4 @@
-*! version 2.1.3  25dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 2.1.4  26dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *!                           Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 *! projectbuilder -- scaffold a data-analysis project folder with a
 *!                   numbered do-file pipeline, then (optionally) ingest
@@ -13,6 +13,8 @@
 *! Support: eric.a.booth@gmail.com
 *!
 *
+* 2.1.4  26dec2026  rebuild copies the analytic file to 02_cleaned/_archive/
+*                   before it writes a new one; r(backup) has the copy's path
 * 2.1.3  25dec2026  links in both sitebuild catalogs work for project names with
 *                   spaces, parentheses, and other special characters
 * 2.1.2  09nov2026  sitebuild also catalogs Source/Subsource projects
@@ -446,7 +448,7 @@ program define projectbuilder, rclass
         quietly file open `fh' using `"`code'/000_control.do"', write text replace
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `"* 000_control.do -- `proj_label'"'
-        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.3)"'
+        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.4)"'
         pb_wl `fh' `"* Last built `lastbuilt'"'
         pb_wl `fh' `"* `descfull'"'
         pb_wl `fh' `"* The control file: every path in one place."'
@@ -954,6 +956,8 @@ program define projectbuilder, rclass
     * that builds folders has no business touching the user's data, so put it
     * back.  -preserve- is a no-op when nothing is in memory.
     local pbrestore = 0
+    local backup ""
+    local backupname ""
     if `nraw' > 0 & "`noautoconvert'" == "" {
         capture which convertanything
         local haveconv = (_rc == 0)
@@ -980,9 +984,40 @@ program define projectbuilder, rclass
                 di as txt `"                install: net install combineall, from("`gh'/combineall-stata-public/main/") replace"'
             }
             else {
-                di as txt "projectbuilder: appending converted files -> 02_cleaned/`proj_label'_analytic.dta ..."
-                capture noisily combineall using "`cleaned'/`proj_label'_analytic", ///
-                    cmethod(append) directory("`converted'") filetype(dta) replace
+                * The analytic file may contain work saved after the last build
+                * (labels from 300_labels.do, or changes no do-file records), so
+                * copy it before combineall replaces it.  No copy, no replace.
+                local cancombine = 1
+                capture confirm file `"`cleaned'/`proj_label'_analytic.dta"'
+                if _rc == 0 {
+                    local bstamp = subinstr("`today'_`c(current_time)'", ":", "", .)
+                    local backupname `"`proj_label'_analytic_`bstamp'.dta"'
+                    local bk = 1
+                    capture confirm file `"`cleaned'/_archive/`backupname'"'
+                    while _rc == 0 {
+                        local ++bk
+                        local backupname `"`proj_label'_analytic_`bstamp'_`bk'.dta"'
+                        capture confirm file `"`cleaned'/_archive/`backupname'"'
+                    }
+                    capture mkdir `"`cleaned'/_archive"'
+                    capture copy `"`cleaned'/`proj_label'_analytic.dta"' ///
+                        `"`cleaned'/_archive/`backupname'"'
+                    if _rc {
+                        local cancombine = 0
+                        local backupname ""
+                        di as err "projectbuilder: could not copy the analytic file to 02_cleaned/_archive/,"
+                        di as err "                so it was left as it is and the new data were not added."
+                        di as err "                Check that the folder is writable, then rerun with -rebuild-."
+                    }
+                    else {
+                        local backup `"`cleaned'/_archive/`backupname'"'
+                    }
+                }
+                if `cancombine' {
+                    di as txt "projectbuilder: appending converted files -> 02_cleaned/`proj_label'_analytic.dta ..."
+                    capture noisily combineall using "`cleaned'/`proj_label'_analytic", ///
+                        cmethod(append) directory("`converted'") filetype(dta) replace
+                }
             }
         }
         else {
@@ -1073,7 +1108,7 @@ program define projectbuilder, rclass
         pb_unesc `m' `"``m''"'
     }
     di as txt _n "{hline 66}"
-    di as txt "projectbuilder OK  (v2.1.3)"
+    di as txt "projectbuilder OK  (v2.1.4)"
     di as txt `"  Project       : `proj_label'"'
     di as txt `"  Location      : `target'"'
     di as txt `"  Description   : `macval(descfull)'"'
@@ -1096,9 +1131,14 @@ program define projectbuilder, rclass
         di as txt "  NOTE: outcomes()/over()/descsave were recorded, but _code/ was"
         di as txt "        left as you edited it. Add -replace- to rewrite it."
     }
+    if `"`backup'"' != "" {
+        di as txt "  NOTE: the analytic file was built again from 01_raw/. The previous"
+        di as txt `"        one is 02_cleaned/_archive/`backupname'."'
+        di as txt "        Rerun 300_labels.do and later steps to restore labels and"
+        di as txt "        other changes your do-files make."
+    }
     * The other direction: -replace- overwrote them in place, with no copy
-    * kept anywhere.  The _archive/ folders look like they might catch this;
-    * they do not, and nothing else does either.
+    * kept anywhere.  Only the analytic file is copied to an _archive/ folder.
     if `exists' & `writecode' {
         di as txt "  NOTE: -replace- rewrote the do-files in _code/ from the shipped"
         di as txt "        templates. Any edits you had made to them are gone."
@@ -1161,6 +1201,7 @@ program define projectbuilder, rclass
     * ---- stored results --------------------------------------------------
     return local project     `"`proj_label'"'
     return local path        `"`target'"'
+    return local backup      `"`backup'"'
     return scalar nraw       = `nraw'
     return scalar nconverted = `nconverted'
     return scalar rebuilt    = cond(`exists', 1, 0)
@@ -1358,7 +1399,7 @@ program define pb_docs
     pb_htmllist `fh' `"`rawd'"'   "*"      "Raw files (01_raw/)"
     pb_htmllist `fh' `"`convd'"'  "*.dta"  "Converted files (01_raw/_converted/)"
     pb_htmllist `fh' `"`cleand'"' "*.dta"  "Analytic files (02_cleaned/)"
-    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.3."' _n
+    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.4."' _n
     file write `fh' " Install webdoc2 for a richer rendering.</p>" _n
     file write `fh' "</body></html>" _n
     file close `fh'
@@ -1380,7 +1421,7 @@ program define pb_docs
     pb_mdlist `fh' `"`rawd'"'   "*"     "Raw files (01_raw/)"
     pb_mdlist `fh' `"`convd'"'  "*.dta" "Converted files (01_raw/_converted/)"
     pb_mdlist `fh' `"`cleand'"' "*.dta" "Analytic files (02_cleaned/)"
-    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.3._"' _n
+    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.4._"' _n
     file close `fh'
 end
 
@@ -1441,7 +1482,7 @@ program define pb_fallbackheader
     gettoken proj 0 : 0
     tempname fh
     quietly file open `fh' using `"`hf'"', write text replace
-    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.3." _n
+    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.4." _n
     file write `fh' "     Used by index.do's wdinit only when webdoc2's own header.html" _n
     file write `fh' "     is not installed.  Rewritten on every projectbuilder run; put" _n
     file write `fh' "     customizations in a header.html instead (it wins). -->" _n
@@ -1616,10 +1657,10 @@ program define pb_sitebuild, rclass
         file write `mm' "| (none found) | | | | | |" _n
     }
     file write `hh' "</table>" _n
-    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.3 sitebuild. Rerun after any project changes.</p>"' _n
+    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.4 sitebuild. Rerun after any project changes.</p>"' _n
     file write `hh' "</body></html>" _n
     file close `hh'
-    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.3 sitebuild._"' _n
+    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.4 sitebuild._"' _n
     file close `mm'
 
     di as txt "projectbuilder sitebuild: " as res `np' as txt " project(s) cataloged"

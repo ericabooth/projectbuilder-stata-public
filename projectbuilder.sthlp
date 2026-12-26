@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.1.3 25dec2026 Eric A. Booth and Elizabeth Teas}{...}
+{* *! version 2.1.4 26dec2026 Eric A. Booth and Elizabeth Teas}{...}
 {vieweralsosee "[P] file" "help file"}{...}
 {vieweralsosee "[D] copy" "help copy"}{...}
 {viewerjumpto "Syntax"            "projectbuilder##syntax"}{...}
@@ -223,7 +223,14 @@ abbreviations here: {cmd:des()} is {opt description()}, while a bare
 {phang}
 {opt rebuild} refreshes an existing project: it re-runs the convert/combine
 pass over {cmd:01_raw/} and regenerates the documentation. Every data refresh
-is just another {opt rebuild}. Metadata recorded earlier survives a bare
+is just another {opt rebuild}. The analytic file is built again from the raw
+files, so changes saved in it, such as the labels from {cmd:300_labels.do}, are
+not in the new one. {cmd:projectbuilder} first copies the previous analytic file
+to {cmd:02_cleaned/_archive/}, with the date and time in its name, and stores the
+path in {cmd:r(backup)}; if the copy cannot be made, the analytic file is not
+replaced. Run {cmd:300_labels.do} and the later steps again after a
+{opt rebuild}. Copies are never deleted, so remove old ones when you no longer
+need them. Metadata recorded earlier survives a bare
 {opt rebuild}; see {help projectbuilder##meta:Recorded metadata} below. Given
 for a project that does not exist yet, {opt rebuild} is not an error: it
 scaffolds one, and says that is what it did. That is what makes the command
@@ -478,8 +485,8 @@ After {cmd:projectbuilder MyProject} you have:{p_end}
         +-- 01_raw/                raw source files (write-once)
         |   +-- _archive/
         |   +-- _converted/        convertanything output (.dta per raw file)
-        +-- 02_cleaned/            <project>_analytic.dta lives here
-        |   +-- _archive/
+        +-- 02_cleaned/            <project>_analytic.dta is saved here
+        |   +-- _archive/          earlier analytic files, copied by rebuild
         +-- 03_output/             logs, tables, exhibits
         |   +-- _archive/
         +-- _code/
@@ -504,10 +511,11 @@ After {cmd:projectbuilder MyProject} you have:{p_end}
 {txt}{...}
 
 {pstd}
-The {cmd:_archive/} folders are made for your convenience and are never written
-to by {cmd:projectbuilder}. Nothing is moved into them automatically, either by
-{opt rebuild} or by {opt replace}, which overwrites an edited do-file in
-place with no copy kept. Move anything you want to keep before running
+The {cmd:_archive/} folders are made for your convenience.
+{cmd:projectbuilder} writes to only one of them: {opt rebuild} copies the
+previous analytic file to {cmd:02_cleaned/_archive/}. No copy is kept of a
+do-file that {opt replace} overwrites, or of the analytic file when you run
+{cmd:200_data_management.do} yourself. Move anything you want to keep before running
 {opt replace}, or keep {cmd:_code/} under version control.{p_end}
 
 {pstd}
@@ -870,6 +878,7 @@ installed:{p_end}
 {p2col 5 16 20 2: Macros}{p_end}
 {synopt:{cmd:r(project)}}project label (slashes become underscores){p_end}
 {synopt:{cmd:r(path)}}absolute path of the project folder{p_end}
+{synopt:{cmd:r(backup)}}path of the copy {opt rebuild} made of the previous analytic file{p_end}
 {synopt:{cmd:r(catalog)}}({cmd:sitebuild}) path of the catalog page{p_end}
 {synopt:{cmd:r(missing)}}({cmd:check}) names of the missing companions{p_end}
 {p2colreset}{...}

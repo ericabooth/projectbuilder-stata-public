@@ -19,7 +19,7 @@ From SSC (version 2.0.1):
 ssc install projectbuilder
 ```
 
-From GitHub (version 2.1.3, the latest):
+From GitHub (version 2.1.4, the latest):
 
 ```stata
 net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -74,6 +74,11 @@ projectbuilder VendorFeed, description("Monthly vendor extract")
 projectbuilder VendorFeed, rebuild
 ```
 
+A `rebuild` builds the analytic file again from `01_raw/`, so labels and other
+changes saved in the previous file are not in the new one. It first copies the
+previous file to `02_cleaned/_archive/`, with the date and time in the name. Run
+`300_labels.do` and the later steps again after each `rebuild`.
+
 This creates:
 
 ```
@@ -81,8 +86,8 @@ VendorFeed/
 ├── 01_raw/                raw source files (write-once)
 │   ├── _archive/
 │   └── _converted/        one .dta per raw file (convertanything)
-├── 02_cleaned/            <project>_analytic.dta lives here
-│   └── _archive/
+├── 02_cleaned/            <project>_analytic.dta is saved here
+│   └── _archive/          earlier analytic files, copied by rebuild
 ├── 03_output/             logs, tables, exhibits
 │   └── _archive/
 ├── _code/
@@ -238,6 +243,9 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 
 ## Changelog
 
+- **2.1.4** (2026-12-26): `rebuild` copies the analytic file to
+  `02_cleaned/_archive/`, with the date and time in the name, before it writes
+  a new one. `r(backup)` has the path of the copy.
 - **2.1.3** (2026-12-25): the links in the `projectbuilder sitebuild` catalog
   pages work for project names with spaces, parentheses, and other special
   characters (`Vendor Feed 2027`).

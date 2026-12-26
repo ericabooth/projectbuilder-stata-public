@@ -1,4 +1,4 @@
-* test_projectbuilder.do -- test battery for projectbuilder v2.1.3
+* test_projectbuilder.do -- test battery for projectbuilder v2.1.4
 * Run from the package folder, or from any scratch directory by naming the
 * package folder:
 *     stata-mp -b do test_projectbuilder.do
@@ -1363,7 +1363,77 @@ assert r(N) >= 1
 quietly cd `"`pwd_before'"'
 di as text "  ~ resolved to the home folder in path() and sitebuild path()"
 
+di as text "{hline 70}"
+di as text "TEST kk: rebuild copies the previous analytic file to 02_cleaned/_archive"
+di as text "{hline 70}"
+capture which combineall
+if _rc di as text "  combineall not installed: skipped"
+else {
+    local P "$work/Back Up"
+    quietly projectbuilder "Back Up", path("$work")
+    preserve
+    clear
+    quietly set obs 3
+    gen spend = _n
+    quietly save "`P'/01_raw/a.dta", replace
+    quietly save "`P'/01_raw/_converted/a.dta", replace
+    restore
+    quietly projectbuilder "Back Up", path("$work") rebuild
+    assert `"`r(backup)'"' == ""          // no earlier analytic file to copy
+    local A "`P'/02_cleaned/Back Up_analytic.dta"
+    preserve
+    use "`A'", clear
+    assert _N == 3
+    label variable spend "Total spending"
+    gen byhand = 1
+    quietly save "`A'", replace
+    restore
+    quietly projectbuilder "Back Up", path("$work") rebuild
+    local b1 `"`r(backup)'"'
+    confirm file `"`b1'"'
+    preserve
+    use `"`b1'"', clear                   // the copy has the saved work
+    assert "`: variable label spend'" == "Total spending"
+    confirm variable byhand
+    use "`A'", clear                      // the new file is a plain append
+    capture confirm variable byhand
+    assert _rc == 111
+    restore
+    * two rebuilds in a row never write over an earlier copy
+    quietly projectbuilder "Back Up", path("$work") rebuild
+    local b2 `"`r(backup)'"'
+    quietly projectbuilder "Back Up", path("$work") rebuild
+    local b3 `"`r(backup)'"'
+    assert `"`b1'"' != `"`b2'"' & `"`b2'"' != `"`b3'"' & `"`b1'"' != `"`b3'"'
+    local copies : dir "`P'/02_cleaned/_archive" files "*.dta"
+    assert `: word count `copies'' == 3
+    * when the copy cannot be made, the analytic file is left as it is
+    quietly projectbuilder "No Copy", path("$work")
+    local P "$work/No Copy"
+    local A "`P'/02_cleaned/No Copy_analytic.dta"
+    preserve
+    clear
+    quietly set obs 2
+    gen spend = _n
+    quietly save "`P'/01_raw/a.dta", replace
+    quietly save "`P'/01_raw/_converted/a.dta", replace
+    gen byhand = 1
+    quietly save "`A'", replace
+    restore
+    rmdir "`P'/02_cleaned/_archive"
+    tempname bfh
+    quietly file open `bfh' using "`P'/02_cleaned/_archive", write text replace
+    file close `bfh'
+    quietly projectbuilder "No Copy", path("$work") rebuild
+    assert `"`r(backup)'"' == ""
+    preserve
+    use "`A'", clear
+    confirm variable byhand
+    restore
+    di as text "  copies made, none overwritten, and no replacement without a copy"
+}
+
 di as text ""
 di as text "{hline 70}"
-di as text "projectbuilder v2.1.3: ALL TESTS PASSED"
+di as text "projectbuilder v2.1.4: ALL TESTS PASSED"
 di as text "{hline 70}"
