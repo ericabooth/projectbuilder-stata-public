@@ -167,6 +167,15 @@ program define projectbuilder, rclass
     local over : copy local over_trim
 
     * ---- base path: path() overrides the current working directory ------
+    * the working folder is part of a path that is not a full one, and Stata
+    * would expand a dollar sign in its name too
+    mata: st_local("bad", strofreal((pb_dollar(pwd()) | strpos(pwd(), char(96))) & ///
+        !regexm(st_local("path"), "^([/~]|[a-zA-Z]:)") & substr(st_local("path"), 1, 1) != char(92)))
+    if `bad' {
+        di as err "projectbuilder: the name of the working folder contains a dollar sign followed by a letter,"
+        di as err  "                or a backtick; change to another folder, or give path() a full path"
+        exit 198
+    }
     local base `"`c(pwd)'"'
     if `"`path'"' != "" local base `"`path'"'
 
@@ -1772,6 +1781,20 @@ program define pb_sitebuild, rclass
         }
     }
 
+    mata: st_local("bad", strofreal(pb_dollar(st_local("path"))))
+    if `bad' {
+        di as err "projectbuilder sitebuild: path() may not contain a dollar sign followed by a letter"
+        exit 198
+    }
+    * the working folder is part of a path that is not a full one, and Stata
+    * would expand a dollar sign in its name too
+    mata: st_local("bad", strofreal((pb_dollar(pwd()) | strpos(pwd(), char(96))) & ///
+        !regexm(st_local("path"), "^([/~]|[a-zA-Z]:)") & substr(st_local("path"), 1, 1) != char(92)))
+    if `bad' {
+        di as err "projectbuilder: the name of the working folder contains a dollar sign followed by a letter,"
+        di as err  "                or a backtick; change to another folder, or give path() a full path"
+        exit 198
+    }
     pb_tilde path `"`macval(path)'"'
     local base `"`c(pwd)'"'
     if `"`path'"' != "" local base `"`path'"'
