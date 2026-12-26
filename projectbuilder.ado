@@ -1346,7 +1346,7 @@ program define pb_badname
     gettoken d 0 : 0
     capture local fl : dir `"`d'"' files "*"
     if _rc exit
-    mata: st_local("bad", strofreal(strpos(st_local("fl"), char(96)) > 0))
+    mata: st_local("bad", strofreal(any(strpos("" \ dir(st_local("d"), "files", "*"), char(96)))))
     if `bad' {
         di as err `"projectbuilder: a file name in `d' contains a backtick;"'
         di as err  "                rename the file and run projectbuilder again. Nothing was changed."
@@ -1446,6 +1446,23 @@ program define pb_typewarn
         }
     }
     mata: mata drop `A'
+    * a file in which the variable has no values loses nothing in the append
+    local lost ""
+    foreach v of local mixed {
+        local has0 = 0
+        local has1 = 0
+        foreach f of local fl {
+            capture use `"`d'/`macval(f)'"', clear
+            if _rc continue
+            capture confirm variable `v', exact
+            if _rc continue
+            local t = substr("`:type `v''", 1, 3) == "str"
+            quietly count if `v' != `=cond(`t', `""""', ".")'
+            if r(N) local has`t' = 1
+        }
+        if `has0' & `has1' local lost `lost' `v'
+    }
+    local mixed "`lost'"
     if "`mixed'" == "" exit
     di as err "projectbuilder: warning: text in some converted files, numeric in others: `mixed'"
     di as err "                Append keeps one type, so the other files' values are missing in"
