@@ -8,8 +8,8 @@ a documentation page. If the data comes later, scaffold now and rerun with
 `rebuild` on every refresh.
 
 Companion package to *Applied Program Evaluation Using Stata* (Booth & Teas).
-It runs anywhere: no organization-specific paths, no template folders, no shell
-calls, and the same behavior on macOS, Windows, and Linux.
+It uses no template folders and no shell commands, and it is written for macOS,
+Windows, and Linux.
 
 ## Install
 

@@ -19,30 +19,6 @@ d Requires: Stata 16.0 or newer.
 d
 d The command leaves the dataset in memory untouched.
 d
-d v2.1.5: a raw file that data() or url() replaces is first copied to
-d 01_raw/_archive/, and variables that are text in some converted files
-d and numeric in others are named on screen.
-d
-d v2.1.4: rebuild copies the analytic file to 02_cleaned/_archive/, with
-d the date and time in the name, before it writes a new one.
-d
-d v2.1.3: the links in the sitebuild catalog pages work for project
-d names with spaces, parentheses, and other special characters.
-d
-d v2.1.2: sitebuild also catalogs Source/Subsource projects one level
-d down; the version stamped into generated files is current.
-d
-d v2.1.1: a leading ~ in path(), sitebuild path(), and data() means the
-d home folder rather than a folder named ~ under the current directory.
-d
-d v2.1.0: the webdoc2 documentation render is self-contained (a fallback
-d header ships inside every project; no extra fetch or adopath step); the
-d new sitebuild subcommand writes a catalog page across every project
-d under a folder; the new check subcommand reports every optional
-d companion in one table with clickable install commands; the generated
-d control file logs per-stage runtimes to run_log.txt; and raw files are
-d checksummed so a rebuild reports which are new, changed, or unchanged.
-d
 d A test battery ships with the package as an ancillary file; retrieve it
 d with -net get projectbuilder- and run it with
 d -do test_projectbuilder.do-.
