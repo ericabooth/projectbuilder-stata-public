@@ -19,7 +19,7 @@ From SSC:
 ssc install projectbuilder
 ```
 
-From GitHub (version 2.1.6, the latest):
+From GitHub (version 2.1.7, the latest):
 
 ```stata
 net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -250,6 +250,10 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 
 ## Changelog
 
+- **2.1.7** (2026-12-27): `description()`, `url()`, and `othernotes()` may
+  contain comment marks, as in `raw/*.csv`, and `\$name`, as in
+  `?\$limit=50`. `sitebuild` replaces only a catalog
+  that projectbuilder wrote.
 - **2.1.6** (2026-12-27): a `rebuild` names the files in `01_raw/_converted/`
   that it did not write. The run says when converted files are in subfolders, which
   are not in the analytic file.

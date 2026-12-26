@@ -1,4 +1,4 @@
-*! version 2.1.6  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 2.1.7  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *!                           Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 *! projectbuilder -- scaffold a data-analysis project folder with a
 *!                   numbered do-file pipeline, then (optionally) ingest
@@ -13,6 +13,9 @@
 *! Support: eric.a.booth@gmail.com
 *!
 *
+* 2.1.7  27dec2026  description(), url(), and othernotes() may contain comment
+*                   marks, and a dollar sign typed after a backslash; sitebuild replaces only a catalog
+*                   that projectbuilder wrote
 * 2.1.6  27dec2026  a rebuild names the files in 01_raw/_converted/ that it did
 *                   not write, and says when converted files in subfolders are
 *                   not in the analytic file
@@ -42,7 +45,7 @@ program define projectbuilder, rclass
     * reserved words now, which the help file says out loud.
     gettoken pbfirst pbrest : 0, parse(" ,")
     if lower(`"`pbfirst'"') == "sitebuild" {
-        pb_sitebuild `pbrest'
+        pb_sitebuild `macval(pbrest)'
         return add
         exit
     }
@@ -91,6 +94,17 @@ program define projectbuilder, rclass
         exit 198
     }
 
+    * A $ that is followed by a letter would be expanded each time the name is
+    * used, so the folder would be a different one from the folder named.
+    foreach o in projspec path data {
+        mata: st_local("bad", strofreal(pb_dollar(st_local("`o'"))))
+        if `bad' {
+            local what = cond("`o'" == "projspec", "the project name", "`o'()")
+            di as err "projectbuilder: `what' may not contain a dollar sign followed by a letter"
+            exit 198
+        }
+    }
+
     * ---- expand a leading ~ in path() and data() -------------------------
     * Without this, path("~/projects") was treated as relative and joined to
     * the current directory: it failed with a misleading "base path not
@@ -114,6 +128,8 @@ program define projectbuilder, rclass
     * The metadata read-back below IS under our control, and does preserve $.
     foreach o in description url topic timeline othernotes {
         local `o' = subinstr(`"`macval(`o')'"', char(126), char(5), .)
+        * a $ that was typed as \$ is held on char(1), as a recorded one is
+        local `o' = subinstr(`"`macval(`o')'"', char(36), char(1), .)
     }
 
     * Which code-affecting options did the user type on THIS call?  Recorded
@@ -231,6 +247,10 @@ program define projectbuilder, rclass
     * ---- validate names (no path tricks) --------------------------------
     if strpos(`"`projspec'"', "..") | strpos(`"`projspec'"', "\") {
         di as err `"projectbuilder: "`projspec'" is not a valid project name (no ".." or "\" allowed)"'
+        exit 198
+    }
+    if inlist(".", strtrim(`"`parent'"'), strtrim(`"`leaf'"')) {
+        di as err `"projectbuilder: "." is not a project name; go to the folder above the project, or use path()"'
         exit 198
     }
     if strpos(`"`leaf'"', "/") {
@@ -428,10 +448,15 @@ program define projectbuilder, rclass
     * url() may have come from the metadata file rather than this call, so
     * the live fetch below needs its tildes put back now.
     pb_unesc url_live `"`url'"'
+    * The same text for a comment line: without comment marks, which would make
+    * Stata read the lines after it as part of the comment.
+    pb_nocmt desccmt `"`macval(descfull)'"'
+    pb_nocmt urlcmt  `"`macval(url)'"'
     foreach m in topic publicfacing timeline othernotes {
         local `m'_show : copy local `m'
         if `"``m'_show'"' == "" local `m'_show "(not recorded)"
     }
+    pb_nocmt notescmt `"`macval(othernotes_show)'"'
     local gh "https://raw.githubusercontent.com/ericabooth"
     local urlbase ""
     * Take the basename from the PARKED url, not from url_live.  url_live has
@@ -473,9 +498,9 @@ program define projectbuilder, rclass
         quietly file open `fh' using `"`code'/000_control.do"', write text replace
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `"* 000_control.do -- `proj_label'"'
-        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.6)"'
+        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.7)"'
         pb_wl `fh' `"* Last built `lastbuilt'"'
-        pb_wl `fh' `"* `descfull'"'
+        pb_wl `fh' `"* `desccmt'"'
         pb_wl `fh' `"* The control file: every path in one place."'
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `""'
@@ -552,12 +577,14 @@ program define projectbuilder, rclass
         pb_wl `fh' `""'
         if `"`url'"' != "" {
             pb_wl `fh' `"* Source URL recorded from the url() option:"'
-            pb_wl `fh' `"*   `url'"'
+            pb_wl `fh' `"*   `urlcmt'"'
             pb_wl `fh' `"* Fetch it with Stata's -copy- (works for http/https URLs):"'
             pb_wl `fh' `"* The download goes to a temporary file first, so the file already in"'
             pb_wl `fh' `"* ~Draw stays as it is when the address cannot be reached."'
             pb_wl `fh' `"tempfile dl"'
-            pb_wl `fh' `"capture copy "`url'" "~Bdl'", replace"'
+            * in the generated line, \$ keeps Stata from expanding the $
+            local urldo = subinstr(`"`url'"', char(1), char(92) + char(1), .)
+            pb_wl `fh' `"capture copy "`urldo'" "~Bdl'", replace"'
             pb_wl `fh' `"if _rc di as txt "100: could not fetch the URL; check the address or drop the file into ~Draw by hand.""'
             pb_wl `fh' `"else   copy "~Bdl'" "~Draw/`urlbase'", replace"'
         }
@@ -570,7 +597,7 @@ program define projectbuilder, rclass
         }
         pb_wl `fh' `""'
         pb_wl `fh' `"* Provenance notes (who/where/when the raw files came from):"'
-        pb_wl `fh' `"*   `othernotes_show'"'
+        pb_wl `fh' `"*   `notescmt'"'
         file close `fh'
     }
 
@@ -786,12 +813,17 @@ program define projectbuilder, rclass
         pb_wl `fh' `"* header, with no extra install step."'
         pb_wl `fh' `"wdinit index, replace"'
         pb_wl `fh' `"wputh1 `proj_label'"'
-        pb_wl `fh' `"wput `descfull'"'
-        pb_wl `fh' `"wput <b>Source URL:</b> `url_show'"'
-        pb_wl `fh' `"wput <b>Topic:</b> `topic_show'"'
+        * in a command line, comment marks would start a comment, so write
+        * them with an HTML character code
+        foreach m in descfull url_show topic_show timeline_show othernotes_show {
+            pb_nocmt w_`m' `"`macval(`m')'"' html
+        }
+        pb_wl `fh' `"wput `w_descfull'"'
+        pb_wl `fh' `"wput <b>Source URL:</b> `w_url_show'"'
+        pb_wl `fh' `"wput <b>Topic:</b> `w_topic_show'"'
         pb_wl `fh' `"wput <b>Public-facing:</b> `publicfacing_show'"'
-        pb_wl `fh' `"wput <b>Refresh timeline:</b> `timeline_show'"'
-        pb_wl `fh' `"wput <b>Other notes:</b> `othernotes_show'"'
+        pb_wl `fh' `"wput <b>Refresh timeline:</b> `w_timeline_show'"'
+        pb_wl `fh' `"wput <b>Other notes:</b> `w_othernotes_show'"'
         file close `fh'
     }
 
@@ -930,10 +962,10 @@ program define projectbuilder, rclass
         * Fetch to a temporary file: -copy, replace- deletes the old file when
         * the address cannot be reached.
         tempfile dl
-        capture copy `"`url_live'"' `"`dl'"', replace
+        capture copy `"`macval(url_live)'"' `"`dl'"', replace
         local putrc = _rc
         if !`putrc' pb_putraw putrc `"`dl'"' `"`raw'"' `"`macval(ubn)'"'
-        if !`putrc' di as txt `"projectbuilder: fetched `url_live' into 01_raw/ (`macval(ubn)')"'
+        if !`putrc' di as txt `"projectbuilder: fetched `macval(url_live)' into 01_raw/ (`macval(ubn)')"'
         else    di as txt `"projectbuilder: url() not reachable now; the fetch is written into 100_data_download.do to run later."'
     }
 
@@ -1184,7 +1216,7 @@ program define projectbuilder, rclass
         pb_unesc `m' `"``m''"'
     }
     di as txt _n "{hline 66}"
-    di as txt "projectbuilder OK  (v2.1.6)"
+    di as txt "projectbuilder OK  (v2.1.7)"
     di as txt `"  Project       : `proj_label'"'
     di as txt `"  Location      : `target'"'
     di as txt `"  Description   : `macval(descfull)'"'
@@ -1457,6 +1489,16 @@ program define pb_unesc
     c_local `retname' `"`macval(s)'"'
 end
 
+* --- pb_nocmt: text s without comment marks, for a line of a do-file: a blank
+*     goes between their characters or, with html, one character is written as
+*     an HTML code (see pb_nocmt_m).
+program define pb_nocmt
+    gettoken retname 0 : 0
+    gettoken s 0 : 0
+    mata: pb_nocmt_m(strtrim(st_local("0")) == "html")
+    c_local `retname' `"`macval(s)'"'
+end
+
 * --- pb_wl: write one line, turning ~D into a literal $ and ~B into a
 *     literal backtick.  The line is written as a string EXPRESSION, so the
 *     substituted characters are never re-parsed by the macro processor --
@@ -1591,7 +1633,7 @@ program define pb_docs
     pb_htmllist `fh' `"`rawd'"'   "*"      "Raw files (01_raw/)"
     pb_htmllist `fh' `"`convd'"'  "*.dta"  "Converted files (01_raw/_converted/)"
     pb_htmllist `fh' `"`cleand'"' "*.dta"  "Analytic files (02_cleaned/)"
-    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.6."' _n
+    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.7."' _n
     file write `fh' " Install webdoc2 for a richer rendering.</p>" _n
     file write `fh' "</body></html>" _n
     file close `fh'
@@ -1613,7 +1655,7 @@ program define pb_docs
     pb_mdlist `fh' `"`rawd'"'   "*"     "Raw files (01_raw/)"
     pb_mdlist `fh' `"`convd'"'  "*.dta" "Converted files (01_raw/_converted/)"
     pb_mdlist `fh' `"`cleand'"' "*.dta" "Analytic files (02_cleaned/)"
-    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.6._"' _n
+    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.7._"' _n
     file close `fh'
 end
 
@@ -1674,7 +1716,7 @@ program define pb_fallbackheader
     gettoken proj 0 : 0
     tempname fh
     quietly file open `fh' using `"`hf'"', write text replace
-    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.6." _n
+    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.7." _n
     file write `fh' "     Used by index.do's wdinit only when webdoc2's own header.html" _n
     file write `fh' "     is not installed.  Rewritten on every projectbuilder run; put" _n
     file write `fh' "     customizations in a header.html instead (it wins). -->" _n
@@ -1729,6 +1771,16 @@ program define pb_sitebuild, rclass
     }
     if `"`title'"' == "" local title "Project catalog"
 
+    * replace only a catalog that this command wrote
+    foreach f in html md {
+        mata: st_local("own", strofreal(pb_owncat(st_local("base") + "/projects_index.`f'")))
+        if !`own' {
+            di as err `"projectbuilder sitebuild: `base'/projects_index.`f' was not written by projectbuilder."'
+            di as err  "                Rename or move that file, then run sitebuild again."
+            exit 602
+        }
+    }
+
     capture local dirs : dir `"`base'"' dirs "*", respectcase
     if _rc local dirs ""
 
@@ -1763,9 +1815,9 @@ program define pb_sitebuild, rclass
     file write `hh' "<!doctype html>" _n
     file write `hh' `"<html lang="en"><head><meta charset="utf-8">"' _n
     file write `hh' `"<meta name="viewport" content="width=device-width, initial-scale=1">"' _n
-    local etitle = subinstr(`"`title'"', "&", "&amp;", .)
-    local etitle = subinstr(`"`etitle'"', "<", "&lt;", .)
-    file write `hh' `"<title>`etitle'</title>"' _n
+    local etitle = subinstr(`"`macval(title)'"', "&", "&amp;", .)
+    local etitle = subinstr(`"`macval(etitle)'"', "<", "&lt;", .)
+    file write `hh' `"<title>`macval(etitle)'</title>"' _n
     file write `hh' "<style>" _n
     file write `hh' "body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;" _n
     file write `hh' "max-width:1000px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1a1a2e}" _n
@@ -1773,11 +1825,11 @@ program define pb_sitebuild, rclass
     file write `hh' "th,td{text-align:left;padding:.35rem .8rem;border-bottom:1px solid #dee2e6;vertical-align:top}" _n
     file write `hh' "th{border-bottom:2px solid #1b2d55} a{color:#2b6cb0}" _n
     file write `hh' ".muted{color:#6c7a8d;font-size:.9rem}</style></head><body>" _n
-    file write `hh' `"<h1>`etitle'</h1>"' _n
+    file write `hh' `"<h1>`macval(etitle)'</h1>"' _n
     file write `hh' "<table>" _n
     file write `hh' "<tr><th>Project</th><th>Description</th><th>Topic</th><th>Created</th><th>Public-facing</th><th>Docs</th></tr>" _n
 
-    file write `mm' `"# `title'"' _n _n
+    file write `mm' `"# `macval(title)'"' _n _n
     file write `mm' "| Project | Description | Topic | Created | Public-facing | Docs |" _n
     file write `mm' "|---------|-------------|-------|---------|---------------|------|" _n
 
@@ -1849,10 +1901,10 @@ program define pb_sitebuild, rclass
         file write `mm' "| (none found) | | | | | |" _n
     }
     file write `hh' "</table>" _n
-    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.6 sitebuild. Rerun after any project changes.</p>"' _n
+    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.7 sitebuild. Rerun after any project changes.</p>"' _n
     file write `hh' "</body></html>" _n
     file close `hh'
-    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.6 sitebuild._"' _n
+    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.7 sitebuild._"' _n
     file close `mm'
 
     di as txt "projectbuilder sitebuild: " as res `np' as txt " project(s) cataloged"
@@ -1917,6 +1969,37 @@ end
 
 version 16
 mata:
+// 1 if s contains a dollar sign that Stata would expand
+real scalar pb_dollar(string scalar s)
+{
+    return(regexm(s, "[" + char(36) + "]([A-Za-z_]|" + char(123) + ")"))
+}
+
+// see pb_nocmt
+void pb_nocmt_m(real scalar html)
+{
+    string scalar s
+    s = st_local("s")
+    if (html) {
+        s = subinstr(s, "/*", "/&#42;")
+        s = subinstr(s, " //", " /&#47;")
+    }
+    else {
+        s = subinstr(s, "/*", "/ *")
+        while (strpos(s, "///")) s = subinstr(s, "///", "// /")
+    }
+    st_local("s", s)
+}
+
+// 1 if f does not exist, or if it is a catalog that sitebuild wrote
+real scalar pb_owncat(string scalar f)
+{
+    string colvector x
+    if (!fileexists(f)) return(1)
+    x = cat(f)
+    return(any(strpos(x, "by projectbuilder v") :& strpos(x, "sitebuild")))
+}
+
 void pb_oldconv_m()
 {
     string colvector f

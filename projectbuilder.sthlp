@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.1.6 27dec2026 Eric A. Booth and Elizabeth Teas}{...}
+{* *! version 2.1.7 27dec2026 Eric A. Booth and Elizabeth Teas}{...}
 {vieweralsosee "[P] file" "help file"}{...}
 {vieweralsosee "[D] copy" "help copy"}{...}
 {viewerjumpto "Syntax"            "projectbuilder##syntax"}{...}
@@ -469,7 +469,8 @@ one) for project folders (any folder that contains
 catalog page with each project's name, description, topic, creation date,
 public-facing flag, and a link to its documentation site. {opt title()}
 names the page (default "Project catalog"). Rerun it after any project
-changes; it stores {cmd:r(nprojects)} and {cmd:r(catalog)}. A first-level
+changes; it replaces the catalog that it wrote before, and stops with error 602
+if a file with one of those names came from somewhere else. It stores {cmd:r(nprojects)} and {cmd:r(catalog)}. A first-level
 folder without the metadata file is searched one level down, so a project
 made with the {it:source}/{it:subsource} form ({cmd:projectbuilder Agency/Extract})
 is cataloged as {cmd:Agency/Extract}; folders with no metadata at either level
@@ -679,7 +680,15 @@ anything is written; rename the file.{p_end}
 {cmd:$M} already gone. This is true of every Stata command and cannot be
 fixed here. Write {cmd:\$M}, or put the value in
 {cmd:_documentation/_project_meta.txt} by hand, where it is read back
-literally and survives every later {opt rebuild}.{p_end}
+literally and survives every later {opt rebuild}. A project name, {opt path()}, or
+{opt data()} that contains a dollar sign followed by a letter is rejected with
+error 198.{p_end}
+
+{phang}
+{bf:Comment marks.} A description, URL, or note may contain them, as in
+{cmd:description("all files in raw/*.csv")}. In the comment lines of the
+do-files, {cmd:/*} is written as {cmd:/ *} and {cmd:///} as {cmd:// /}, so that the
+lines after them still run.{p_end}
 
 {phang}
 {bf:Tilde.} Passes through unchanged, including in a URL such as
