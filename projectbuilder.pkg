@@ -1,24 +1,19 @@
 v 3
 d projectbuilder: scaffold a data-analysis project folder with a numbered do-file pipeline
 d
-d projectbuilder builds a project folder: a raw-data
-d folder, an analytic-data folder, an output folder, a documentation
-d folder, and a numbered do-file pipeline (000_control through
-d 600_analysis). A control file holds every path in one place and can
-d run the whole pipeline. If you already have the data, point data() at
-d local files or url() at a source address and projectbuilder copies it
-d in and writes a documentation page; with the optional convertanything
-d and combineall installed it also converts each raw file and appends
-d them into one analytic file. If the data comes later, scaffold now and rerun
-d with rebuild on every refresh; rebuild never overwrites a do-file you
-d have edited unless you add replace. The tool is self-contained (every
-d file is written by the program, no template folder), uses only Stata's
-d cross-platform file commands, and never overwrites an existing project.
-d
-d Optional companions add power when installed but are never required:
-d convertanything, combineall, srctag/srcfind, datadictionary, and
-d descsave (all on SSC), and webdoc2 (author's GitHub; needs webdoc,
-d which is on SSC).
+d projectbuilder creates a project folder for a data analysis: folders for
+d raw data, analytic data, output, and documentation, and a numbered set
+d of do-files (000_control through 600_analysis). The control file stores
+d the paths and can run every step. data() copies local files into the raw
+d folder, and url() downloads a file. With convertanything and combineall
+d installed, projectbuilder also converts the raw files and appends them
+d into an analytic file. rebuild repeats those steps when the data change.
+d It keeps a dated copy of any raw or analytic file that it replaces, and
+d it leaves a do-file that you have edited as it is unless you add
+d replace. Optional companions are used only when they are installed:
+d convertanything, combineall, srctag, datadictionary, and descsave from
+d SSC, and webdoc2 from the author's GitHub page. The data in memory are
+d not changed.
 d
 d Requires: Stata 16.0 or newer.
 d
