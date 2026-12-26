@@ -13,7 +13,7 @@ calls, and the same behavior on macOS, Windows, and Linux.
 
 ## Install
 
-From SSC (version 2.0.1):
+From SSC:
 
 ```stata
 ssc install projectbuilder
@@ -185,6 +185,7 @@ When `webdoc2` is absent, `projectbuilder` writes a plain but complete
 - `r(nraw)`: number of files in `01_raw/`
 - `r(nconverted)`: number of `.dta` files in `01_raw/_converted/`
 - `r(rebuilt)`: `1` if this call refreshed an existing project, else `0`
+- `r(backup)`: path of the copy that `rebuild` made of the previous analytic file
 
 `projectbuilder sitebuild` stores `r(nprojects)` (projects cataloged) and
 `r(catalog)` (path of the catalog page). `projectbuilder check` stores

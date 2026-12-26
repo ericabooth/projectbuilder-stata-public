@@ -144,8 +144,9 @@ are shown below.{p_end}
 {cmd:projectbuilder} never overwrites an existing project: a plain call on a
 folder that already exists stops with error 602. Use {opt rebuild} to opt in to
 working on an existing project. A {opt rebuild} preserves any do-file in
-{cmd:_code/} you have edited unless you also give {opt replace}; the
-documentation, being a derived artifact, is regenerated on every {opt rebuild}.
+{cmd:_code/}, and {cmd:index.do} and {cmd:_runall.do} in {cmd:_documentation/}, if
+you have edited it, unless you also give {opt replace}. The other
+documentation pages are regenerated on every {opt rebuild}.
 The dataset in memory is left untouched throughout; see
 {help projectbuilder##memory:Your data in memory}.{p_end}
 
@@ -241,13 +242,14 @@ refreshed.{p_end}
 
 {phang}
 {opt replace} has effect only with {opt rebuild}: it allows the numbered
-do-files to be overwritten. Without it, a {opt rebuild} leaves your edited
-do-files untouched. One consequence catches people out: adding an option that
+do-files, {cmd:_documentation/index.do}, and {cmd:_documentation/_runall.do} to be
+overwritten. Without it, a {opt rebuild} leaves your edited
+do-files untouched. Adding an option that
 changes what a do-file should contain, such as {opt descsave} or a new
 {opt outcomes()}, has no visible effect on a bare {opt rebuild}, because the
 do-file it would rewrite is one of the guarded ones. Add {opt replace} to make
-those options reach {cmd:_code/}. The documentation, which is not guarded,
-updates either way.{p_end}
+those options reach {cmd:_code/}. The other documentation pages are
+not guarded and update either way.{p_end}
 
 {phang}
 {opt builddocs} renders {cmd:_documentation/website/index.html} with
@@ -357,7 +359,7 @@ files, re-runs the convert/combine pass, and regenerates the documentation:{p_en
 {txt}{...}
 
 {pstd}
-Every later refresh is the same {opt rebuild}. It is idempotent: it will not
+Every later refresh is the same {opt rebuild}. It will not
 overwrite a do-file you have edited in {cmd:_code/} unless you add
 {opt replace}, and the description, topic, and other metadata you recorded at
 scaffold time are carried forward rather than reset to placeholders.{p_end}
@@ -812,8 +814,9 @@ retyping the path:{p_end}
         . display "it lives at " r(path)
 {txt}{...}
 
-{pstd}Refresh a whole set of projects on a schedule. Each call is idempotent,
-so this is safe to rerun:{p_end}
+{pstd}Refresh a whole set of projects on a schedule. Each call keeps your
+edited do-files and recorded values, so this is safe to rerun. Each call also
+adds a dated copy of the analytic file to {cmd:02_cleaned/_archive/}:{p_end}
 {cmd}{...}
         . foreach p in Ex01Feed Ex03Rates Ex04Auto {c -(}
           2.     capture noisily projectbuilder `p', rebuild
