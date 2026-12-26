@@ -19,7 +19,7 @@ From SSC (version 2.0.1):
 ssc install projectbuilder
 ```
 
-From GitHub (version 2.1.2, the latest):
+From GitHub (version 2.1.3, the latest):
 
 ```stata
 net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -238,6 +238,9 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 
 ## Changelog
 
+- **2.1.3** (2026-12-25): the links in the `projectbuilder sitebuild` catalog
+  pages work for project names with spaces, parentheses, and other special
+  characters (`Vendor Feed 2027`).
 - **2.1.2** (2026-11-09): `projectbuilder sitebuild` also catalogs projects made
   with the `Source/Subsource` form, which are one level down
   (`Agency/Extract`).

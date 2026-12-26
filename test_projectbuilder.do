@@ -1,4 +1,4 @@
-* test_projectbuilder.do -- test battery for projectbuilder v2.1.2
+* test_projectbuilder.do -- test battery for projectbuilder v2.1.3
 * Run from the package folder, or from any scratch directory by naming the
 * package folder:
 *     stata-mp -b do test_projectbuilder.do
@@ -1200,6 +1200,31 @@ assert r(N) >= 1                             // and in the HTML catalog
 quietly cd `"`pwd_before'"'
 di as text "  sitebuild also cataloged the Source/Subsource project"
 
+* Project names with special characters get links that work in both catalogs.
+mkdir "$work/_site3"
+quietly cd "$work/_site3"
+projectbuilder "Vendor Feed 2027", description("name with spaces")
+projectbuilder "Wave 2 (pilot) #3", description("parentheses and a hash")
+projectbuilder PlainName, description("nothing to encode")
+projectbuilder sitebuild
+assert r(nprojects) == 3
+loadlines "projects_index.md"
+quietly count if strpos(v1, "[site](Vendor%20Feed%202027/_documentation/website/index.html)")
+assert r(N) == 1
+quietly count if strpos(v1, "[site](Wave%202%20%28pilot%29%20%233/_documentation/website/index.html)")
+assert r(N) == 1
+quietly count if strpos(v1, "[site](PlainName/_documentation/website/index.html)")
+assert r(N) == 1
+quietly count if strpos(v1, "| Vendor Feed 2027 |")
+assert r(N) == 1                             // the visible name is unchanged
+loadlines "projects_index.html"
+quietly count if strpos(v1, `"href="Vendor Feed 2027/_documentation"')
+assert r(N) == 1
+quietly count if strpos(v1, `"href="Wave 2 (pilot) %233/_documentation"')
+assert r(N) == 1
+quietly cd `"`pwd_before'"'
+di as text "  sitebuild links work for names with spaces, parentheses, and #"
+
 di as text ""
 di as text "{hline 70}"
 di as text "TEST hh: run_all logs per-stage runtimes to run_log.txt"
@@ -1340,5 +1365,5 @@ di as text "  ~ resolved to the home folder in path() and sitebuild path()"
 
 di as text ""
 di as text "{hline 70}"
-di as text "projectbuilder v2.1.2: ALL TESTS PASSED"
+di as text "projectbuilder v2.1.3: ALL TESTS PASSED"
 di as text "{hline 70}"

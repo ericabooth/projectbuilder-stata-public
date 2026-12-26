@@ -1,4 +1,4 @@
-*! version 2.1.2  09nov2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 2.1.3  25dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *!                           Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 *! projectbuilder -- scaffold a data-analysis project folder with a
 *!                   numbered do-file pipeline, then (optionally) ingest
@@ -13,6 +13,8 @@
 *! Support: eric.a.booth@gmail.com
 *!
 *
+* 2.1.3  25dec2026  links in both sitebuild catalogs work for project names with
+*                   spaces, parentheses, and other special characters
 * 2.1.2  09nov2026  sitebuild also catalogs Source/Subsource projects
 * 2.1.1  09nov2026  a leading ~ in path(), sitebuild path(), and data() means the
 *                   home folder (HOME; USERPROFILE on Windows)
@@ -444,7 +446,7 @@ program define projectbuilder, rclass
         quietly file open `fh' using `"`code'/000_control.do"', write text replace
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `"* 000_control.do -- `proj_label'"'
-        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.2)"'
+        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.3)"'
         pb_wl `fh' `"* Last built `lastbuilt'"'
         pb_wl `fh' `"* `descfull'"'
         pb_wl `fh' `"* The control file: every path in one place."'
@@ -1071,7 +1073,7 @@ program define projectbuilder, rclass
         pb_unesc `m' `"``m''"'
     }
     di as txt _n "{hline 66}"
-    di as txt "projectbuilder OK  (v2.1.2)"
+    di as txt "projectbuilder OK  (v2.1.3)"
     di as txt `"  Project       : `proj_label'"'
     di as txt `"  Location      : `target'"'
     di as txt `"  Description   : `macval(descfull)'"'
@@ -1356,7 +1358,7 @@ program define pb_docs
     pb_htmllist `fh' `"`rawd'"'   "*"      "Raw files (01_raw/)"
     pb_htmllist `fh' `"`convd'"'  "*.dta"  "Converted files (01_raw/_converted/)"
     pb_htmllist `fh' `"`cleand'"' "*.dta"  "Analytic files (02_cleaned/)"
-    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.2."' _n
+    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.3."' _n
     file write `fh' " Install webdoc2 for a richer rendering.</p>" _n
     file write `fh' "</body></html>" _n
     file close `fh'
@@ -1378,7 +1380,7 @@ program define pb_docs
     pb_mdlist `fh' `"`rawd'"'   "*"     "Raw files (01_raw/)"
     pb_mdlist `fh' `"`convd'"'  "*.dta" "Converted files (01_raw/_converted/)"
     pb_mdlist `fh' `"`cleand'"' "*.dta" "Analytic files (02_cleaned/)"
-    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.2._"' _n
+    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.3._"' _n
     file close `fh'
 end
 
@@ -1439,7 +1441,7 @@ program define pb_fallbackheader
     gettoken proj 0 : 0
     tempname fh
     quietly file open `fh' using `"`hf'"', write text replace
-    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.2." _n
+    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.3." _n
     file write `fh' "     Used by index.do's wdinit only when webdoc2's own header.html" _n
     file write `fh' "     is not installed.  Rewritten on every projectbuilder run; put" _n
     file write `fh' "     customizations in a header.html instead (it wins). -->" _n
@@ -1579,6 +1581,18 @@ program define pb_sitebuild, rclass
         local dlink ""
         capture confirm file `"`base'/`macval(d)'/_documentation/website/index.html"'
         if !_rc local dlink `"`macval(d)'/_documentation/website/index.html"'
+        * percent-encode what would end or change a link: % first, then the
+        * two characters with a meaning in any URL; the Markdown link also
+        * needs spaces, parentheses, angle brackets, and the table's own bar
+        local dlink = subinstr(`"`macval(dlink)'"', "%", "%25", .)
+        local dlink = subinstr(`"`macval(dlink)'"', "#", "%23", .)
+        local dlink = subinstr(`"`macval(dlink)'"', "?", "%3F", .)
+        local mdlink = subinstr(`"`macval(dlink)'"', " ", "%20", .)
+        local mdlink = subinstr(`"`macval(mdlink)'"', "(", "%28", .)
+        local mdlink = subinstr(`"`macval(mdlink)'"', ")", "%29", .)
+        local mdlink = subinstr(`"`macval(mdlink)'"', "<", "%3C", .)
+        local mdlink = subinstr(`"`macval(mdlink)'"', ">", "%3E", .)
+        local mdlink = subinstr(`"`macval(mdlink)'"', "|", "%7C", .)
         * escape for each output
         foreach k in description topic created publicfacing {
             local h_`k' = subinstr(`"`macval(p_`k')'"', "&", "&amp;", .)
@@ -1593,7 +1607,7 @@ program define pb_sitebuild, rclass
         if `"`dlink'"' != "" file write `hh' `"<td><a href="`dlink'">site</a></td></tr>"' _n
         else                 file write `hh' `"<td class="muted">(not built)</td></tr>"' _n
         local md = subinstr(`"`macval(d)'"', "|", "\|", .)
-        if `"`dlink'"' != "" local mlink `"[site](`dlink')"'
+        if `"`dlink'"' != "" local mlink `"[site](`macval(mdlink)')"'
         else                 local mlink "(not built)"
         file write `mm' `"| `macval(md)' | `macval(m_description)' | `macval(m_topic)' | `macval(m_created)' | `macval(m_publicfacing)' | `mlink' |"' _n
     }
@@ -1602,10 +1616,10 @@ program define pb_sitebuild, rclass
         file write `mm' "| (none found) | | | | | |" _n
     }
     file write `hh' "</table>" _n
-    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.2 sitebuild. Rerun after any project changes.</p>"' _n
+    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.3 sitebuild. Rerun after any project changes.</p>"' _n
     file write `hh' "</body></html>" _n
     file close `hh'
-    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.2 sitebuild._"' _n
+    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.3 sitebuild._"' _n
     file close `mm'
 
     di as txt "projectbuilder sitebuild: " as res `np' as txt " project(s) cataloged"
