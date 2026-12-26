@@ -1,7 +1,7 @@
 v 3
 d projectbuilder: scaffold a data-analysis project folder with a numbered do-file pipeline
 d
-d projectbuilder builds a project folder in one command: a raw-data
+d projectbuilder builds a project folder: a raw-data
 d folder, an analytic-data folder, an output folder, a documentation
 d folder, and a numbered do-file pipeline (000_control through
 d 600_analysis). A control file holds every path in one place and can
@@ -23,6 +23,10 @@ d
 d Requires: Stata 16.0 or newer.
 d
 d The command leaves the dataset in memory untouched.
+d
+d v2.1.5: a raw file that data() or url() replaces is first copied to
+d 01_raw/_archive/, and variables that are text in some converted files
+d and numeric in others are named on screen.
 d
 d v2.1.4: rebuild copies the analytic file to 02_cleaned/_archive/, with
 d the date and time in the name, before it writes a new one.
@@ -52,7 +56,7 @@ d Authors: Eric A. Booth, Sr Researcher, Texas 2036
 d          Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 d Support: eric.a.booth@gmail.com
 d
-d Distribution-Date: 20261226
+d Distribution-Date: 20261227
 d
 f projectbuilder.ado
 f projectbuilder.sthlp

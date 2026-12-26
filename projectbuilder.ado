@@ -1,4 +1,4 @@
-*! version 2.1.4  26dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 2.1.5  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *!                           Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 *! projectbuilder -- scaffold a data-analysis project folder with a
 *!                   numbered do-file pipeline, then (optionally) ingest
@@ -13,6 +13,9 @@
 *! Support: eric.a.booth@gmail.com
 *!
 *
+* 2.1.5  27dec2026  a raw file that data() or url() replaces is copied to
+*                   01_raw/_archive/ first; a variable that is text in some
+*                   converted files and numeric in others is named on screen
 * 2.1.4  26dec2026  rebuild copies the analytic file to 02_cleaned/_archive/
 *                   before it writes a new one; r(backup) has the copy's path
 * 2.1.3  25dec2026  links in both sitebuild catalogs work for project names with
@@ -254,6 +257,11 @@ program define projectbuilder, rclass
     * only write a code file that is missing, unless -replace- is given.
     local writecode = cond("`rebuild'" != "" & "`replace'" == "", 0, 1)
 
+    * A file name with a backtick cannot be passed on by -foreach- or by the
+    * companion commands, so stop before anything is written.
+    if `"`data'"' != "" pb_badname `"`data'"'
+    if `exists' pb_badname `"`target'/01_raw"'
+
     if `exists' di as txt `"projectbuilder: rebuilding `target'"'
     else {
         di as txt `"projectbuilder: scaffolding `target'"'
@@ -328,6 +336,20 @@ program define projectbuilder, rclass
     * placeholders.  An option given on this call always wins.
     local metaf `"`docs'/_project_meta.txt"'
     local nrawsig = 0
+    * No metadata file means that projectbuilder did not make this folder, so
+    * a page already there is the user's own: copy it before it is replaced.
+    capture confirm file `"`metaf'"'
+    if _rc & `exists' {
+        foreach pg in Readme.md website/index.html {
+            pb_archive arc arcrc `"`docs'/`pg'"' `"`docs'/_archive"'
+            if `arcrc' {
+                di as err `"projectbuilder: could not copy `docs'/`pg' to _documentation/_archive/, so nothing was changed there"'
+                exit `arcrc'
+            }
+            if `"`arc'"' != "" ///
+                di as txt `"projectbuilder: your _documentation/`pg' is now _documentation/_archive/`arc'"'
+        }
+    }
     capture confirm file `"`metaf'"'
     if _rc == 0 {
         tempname mfh
@@ -448,7 +470,7 @@ program define projectbuilder, rclass
         quietly file open `fh' using `"`code'/000_control.do"', write text replace
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `"* 000_control.do -- `proj_label'"'
-        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.4)"'
+        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.5)"'
         pb_wl `fh' `"* Last built `lastbuilt'"'
         pb_wl `fh' `"* `descfull'"'
         pb_wl `fh' `"* The control file: every path in one place."'
@@ -529,8 +551,12 @@ program define projectbuilder, rclass
             pb_wl `fh' `"* Source URL recorded from the url() option:"'
             pb_wl `fh' `"*   `url'"'
             pb_wl `fh' `"* Fetch it with Stata's -copy- (works for http/https URLs):"'
-            pb_wl `fh' `"capture copy "`url'" "~Draw/`urlbase'", replace"'
+            pb_wl `fh' `"* The download goes to a temporary file first, so the file already in"'
+            pb_wl `fh' `"* ~Draw stays as it is when the address cannot be reached."'
+            pb_wl `fh' `"tempfile dl"'
+            pb_wl `fh' `"capture copy "`url'" "~Bdl'", replace"'
             pb_wl `fh' `"if _rc di as txt "100: could not fetch the URL; check the address or drop the file into ~Draw by hand.""'
+            pb_wl `fh' `"else   copy "~Bdl'" "~Draw/`urlbase'", replace"'
         }
         else {
             pb_wl `fh' `"* No source URL was recorded at scaffold time."'
@@ -566,7 +592,7 @@ program define projectbuilder, rclass
         pb_wl `fh' `"capture which convertanything"'
         pb_wl `fh' `"if _rc {"'
         pb_wl `fh' `"    di as txt "convertanything not installed. Install it with:""'
-        pb_wl `fh' `"    di as txt `"    net install convertanything, from("`gh'/convertanything-stata-public/main/") replace"'"'
+        pb_wl `fh' `"    di as txt "    ssc install convertanything""'
         pb_wl `fh' `"}"'
         pb_wl `fh' `"else {"'
         pb_wl `fh' `"    convertanything using "~Draw", recursive ///"'
@@ -577,7 +603,7 @@ program define projectbuilder, rclass
         pb_wl `fh' `"capture which combineall"'
         pb_wl `fh' `"if _rc {"'
         pb_wl `fh' `"    di as txt "combineall not installed. Install it with:""'
-        pb_wl `fh' `"    di as txt `"    net install combineall, from("`gh'/combineall-stata-public/main/") replace"'"'
+        pb_wl `fh' `"    di as txt "    ssc install combineall""'
         pb_wl `fh' `"}"'
         pb_wl `fh' `"else {"'
         pb_wl `fh' `"    capture noisily combineall using "~Dcleaned/`proj_label'_analytic", ///"'
@@ -611,7 +637,7 @@ program define projectbuilder, rclass
         pb_wl `fh' `"* from, then make that lineage searchable (author's -srctag-/-srcfind-)."'
         pb_wl `fh' `"capture which srctag"'
         pb_wl `fh' `"if _rc {"'
-        pb_wl `fh' `"    di as txt "srctag/srcfind not installed (author's GitHub); skipping lineage tags.""'
+        pb_wl `fh' `"    di as txt "srctag/srcfind not installed (ssc install srctag); skipping lineage tags.""'
         pb_wl `fh' `"}"'
         pb_wl `fh' `"else {"'
         pb_wl `fh' `"    * srctag takes a varlist, so name the variables (or _all).  It"'
@@ -850,14 +876,22 @@ program define projectbuilder, rclass
             local nskip = 0
             foreach f of local dfiles {
                 if substr(`"`macval(f)'"', 1, 1) == "." continue
-                capture copy `"`dsrc'/`macval(f)'"' `"`raw'/`macval(f)'"', replace
-                if !_rc local ++ncopy
+                pb_putraw putrc `"`dsrc'/`macval(f)'"' `"`raw'"' `"`macval(f)'"'
+                if !`putrc' local ++ncopy
                 else {
                     local ++nskip
                     di as txt `"projectbuilder: could not copy `macval(f)'"'
                 }
             }
             di as txt `"projectbuilder: copied `ncopy' file(s) from `dsrc' into 01_raw/"'
+            capture local dsubs : dir `"`dsrc'"' dirs "*"
+            if _rc local dsubs ""
+            local nsub = 0
+            foreach f of local dsubs {
+                if substr(`"`macval(f)'"', 1, 1) != "." local ++nsub
+            }
+            if `nsub' > 0 ///
+                di as txt `"projectbuilder: `nsub' subfolder(s) of `dsrc' were not copied; data() takes only the files directly in the folder"'
             * A skipped file used to be invisible: the count went down and the
             * run still said OK, so a locked or unreadable source file dropped
             * out of the analytic file without anyone being told.
@@ -868,7 +902,11 @@ program define projectbuilder, rclass
             capture confirm file `"`dsrc'"'
             if !_rc {
                 pb_base bn `"`dsrc'"'
-                copy `"`dsrc'"' `"`raw'/`bn'"', replace
+                pb_putraw putrc `"`dsrc'"' `"`raw'"' `"`bn'"'
+                if `putrc' {
+                    di as err `"projectbuilder: could not copy `dsrc' into 01_raw/"'
+                    exit `putrc'
+                }
                 di as txt `"projectbuilder: copied 1 file into 01_raw/ (`bn')"'
             }
             else {
@@ -886,8 +924,13 @@ program define projectbuilder, rclass
     if `"`url_live'"' != "" {
         * urlbase is parked (see above); the file on disk needs the real name.
         pb_unesc ubn `"`urlbase'"'
-        capture copy `"`url_live'"' `"`raw'/`macval(ubn)'"', replace
-        if !_rc di as txt `"projectbuilder: fetched `url_live' into 01_raw/ (`macval(ubn)')"'
+        * Fetch to a temporary file: -copy, replace- deletes the old file when
+        * the address cannot be reached.
+        tempfile dl
+        capture copy `"`url_live'"' `"`dl'"', replace
+        local putrc = _rc
+        if !`putrc' pb_putraw putrc `"`dl'"' `"`raw'"' `"`macval(ubn)'"'
+        if !`putrc' di as txt `"projectbuilder: fetched `url_live' into 01_raw/ (`macval(ubn)')"'
         else    di as txt `"projectbuilder: url() not reachable now; the fetch is written into 100_data_download.do to run later."'
     }
 
@@ -958,6 +1001,7 @@ program define projectbuilder, rclass
     local pbrestore = 0
     local backup ""
     local backupname ""
+    local combrc = 0
     if `nraw' > 0 & "`noautoconvert'" == "" {
         capture which convertanything
         local haveconv = (_rc == 0)
@@ -969,19 +1013,20 @@ program define projectbuilder, rclass
         }
         if !`haveconv' {
             di as txt "projectbuilder: convertanything not installed; skipping auto-convert."
-            di as txt `"                install: net install convertanything, from("`gh'/convertanything-stata-public/main/") replace"'
+            di as txt "                install: ssc install convertanything"
         }
         else {
             di as txt "projectbuilder: converting 01_raw/ -> 01_raw/_converted/ ..."
             capture noisily convertanything using `"`raw'"', recursive ///
                 saving(`"`converted'"') replace clear cleannames compress
+            if _rc di as err "projectbuilder: convertanything stopped with r(`=_rc'); see its message above."
         }
         * combine only if there is something converted to combine
         pb_count nconverted `"`converted'"' "*.dta"
         if `nconverted' > 0 {
             if !`havecomb' {
                 di as txt "projectbuilder: combineall not installed; skipping auto-combine."
-                di as txt `"                install: net install combineall, from("`gh'/combineall-stata-public/main/") replace"'
+                di as txt "                install: ssc install combineall"
             }
             else {
                 * The analytic file may contain work saved after the last build
@@ -1014,9 +1059,15 @@ program define projectbuilder, rclass
                     }
                 }
                 if `cancombine' {
+                    pb_typewarn `"`converted'"'
                     di as txt "projectbuilder: appending converted files -> 02_cleaned/`proj_label'_analytic.dta ..."
                     capture noisily combineall using "`cleaned'/`proj_label'_analytic", ///
                         cmethod(append) directory("`converted'") filetype(dta) replace
+                    local combrc = _rc
+                    if `combrc' {
+                        di as err `"projectbuilder: combineall stopped with r(`combrc'), so 02_cleaned/`proj_label'_analytic.dta"'
+                        di as err  "                does not contain the current raw files; see the message above."
+                    }
                 }
             }
         }
@@ -1088,8 +1139,11 @@ program define projectbuilder, rclass
             * comes back empty and a bare -cd ""- silently lands the user in
             * their home directory.  Only restore what we actually captured.
             local pb_pwd `"`c(pwd)'"'
+            * index.do may load data, so keep the user's data safe here too.
+            preserve
             capture quietly do `"`docs'/_runall.do"'
             local renderrc = _rc
+            restore
             if `"`pb_pwd'"' != "" quietly cd `"`pb_pwd'"'
             if `renderrc' {
                 di as txt "                webdoc2 render did not finish (r(`renderrc')); the built-in"
@@ -1108,7 +1162,7 @@ program define projectbuilder, rclass
         pb_unesc `m' `"``m''"'
     }
     di as txt _n "{hline 66}"
-    di as txt "projectbuilder OK  (v2.1.4)"
+    di as txt "projectbuilder OK  (v2.1.5)"
     di as txt `"  Project       : `proj_label'"'
     di as txt `"  Location      : `target'"'
     di as txt `"  Description   : `macval(descfull)'"'
@@ -1131,7 +1185,7 @@ program define projectbuilder, rclass
         di as txt "  NOTE: outcomes()/over()/descsave were recorded, but _code/ was"
         di as txt "        left as you edited it. Add -replace- to rewrite it."
     }
-    if `"`backup'"' != "" {
+    if `"`backup'"' != "" & !`combrc' {
         di as txt "  NOTE: the analytic file was built again from 01_raw/. The previous"
         di as txt `"        one is 02_cleaned/_archive/`backupname'."'
         di as txt "        Rerun 300_labels.do and later steps to restore labels and"
@@ -1186,6 +1240,10 @@ program define projectbuilder, rclass
                 di as txt  "       - drop -noautoconvert- and rerun with"
                 di as txt `"         -projectbuilder `rerun'-, or"'
             }
+            else if `combrc' {
+                di as txt  "       - fix the problem that combineall reported above and rerun"
+                di as txt `"         with -projectbuilder `rerun'-, or"'
+            }
             else {
                 di as txt  "       - install the optional companions named above and rerun"
                 di as txt `"         with -projectbuilder `rerun'-, or"'
@@ -1227,6 +1285,109 @@ program define pb_isdir
     local r = 0
     mata: st_local("r", strofreal(direxists(st_local("p"))))
     c_local `retname' `r'
+end
+
+* --- pb_badname: stop if a file directly in folder d has a backtick in its name
+program define pb_badname
+    gettoken d 0 : 0
+    capture local fl : dir `"`d'"' files "*"
+    if _rc exit
+    mata: st_local("bad", strofreal(strpos(st_local("fl"), char(96)) > 0))
+    if `bad' {
+        di as err `"projectbuilder: a file name in `d' contains a backtick;"'
+        di as err  "                rename the file and run projectbuilder again. Nothing was changed."
+        exit 198
+    }
+end
+
+* --- pb_archive: copy file f, if it exists, into folder d with the date and time
+*     in its name.  Sets the caller's locals: the new name ("" when there was
+*     nothing to copy) and the return code of the copy.
+program define pb_archive
+    gettoken nmloc 0 : 0
+    gettoken rcloc 0 : 0
+    gettoken f     0 : 0
+    gettoken d     0 : 0
+    c_local `nmloc' ""
+    c_local `rcloc' 0
+    capture confirm file `"`macval(f)'"'
+    if _rc exit
+    mata: st_local("base", pathbasename(st_local("f")))
+    mata: st_local("suf",  pathsuffix(st_local("base")))
+    mata: st_local("stem", substr(st_local("base"), 1, strlen(st_local("base")) - strlen(st_local("suf"))))
+    local stamp : di %tdCCYY-NN-DD daily(`"`c(current_date)'"', "DMY")
+    local stamp = subinstr("`stamp'_`c(current_time)'", ":", "", .)
+    local new `"`macval(stem)'_`stamp'`macval(suf)'"'
+    local k = 1
+    capture confirm file `"`d'/`macval(new)'"'
+    while _rc == 0 {
+        local ++k
+        local new `"`macval(stem)'_`stamp'_`k'`macval(suf)'"'
+        capture confirm file `"`d'/`macval(new)'"'
+    }
+    capture mkdir `"`d'"'
+    capture copy `"`macval(f)'"' `"`d'/`macval(new)'"'
+    c_local `rcloc' `=_rc'
+    if !_rc c_local `nmloc' `"`macval(new)'"'
+end
+
+* --- pb_putraw: copy file src into 01_raw/ under name nm.  When a different file
+*     has that name already, it is copied to 01_raw/_archive/ first.
+program define pb_putraw
+    gettoken rcloc 0 : 0
+    gettoken src   0 : 0
+    gettoken rawd  0 : 0
+    gettoken nm    0 : 0
+    capture confirm file `"`rawd'/`macval(nm)'"'
+    if !_rc {
+        local a ""
+        local b ""
+        capture quietly checksum `"`macval(src)'"'
+        if !_rc local a "`r(checksum)' `r(filelen)'"
+        capture quietly checksum `"`rawd'/`macval(nm)'"'
+        if !_rc local b "`r(checksum)' `r(filelen)'"
+        if "`a'" != "" & "`a'" == "`b'" {
+            c_local `rcloc' 0
+            exit
+        }
+        pb_archive arc arcrc `"`rawd'/`macval(nm)'"' `"`rawd'/_archive"'
+        if `arcrc' {
+            c_local `rcloc' `arcrc'
+            exit
+        }
+        di as txt `"projectbuilder: 01_raw/`macval(nm)' is replaced; the earlier file is 01_raw/_archive/`macval(arc)'"'
+    }
+    capture copy `"`macval(src)'"' `"`rawd'/`macval(nm)'"', replace
+    c_local `rcloc' `=_rc'
+end
+
+* --- pb_typewarn: name each variable that is text in some converted files and
+*     numeric in others.  combineall appends with -force-, which leaves the
+*     values of one type missing.  Loads data; the caller has preserved.
+program define pb_typewarn
+    gettoken d 0 : 0
+    capture local fl : dir `"`d'"' files "*.dta"
+    if _rc exit
+    tempname A
+    mata: `A' = asarray_create()
+    local mixed ""
+    foreach f of local fl {
+        capture use `"`d'/`macval(f)'"' in 1, clear
+        if _rc capture use `"`d'/`macval(f)'"', clear
+        if _rc | c(k) == 0 continue
+        foreach v of varlist _all {
+            local t = substr("`:type `v''", 1, 3) == "str"
+            mata: st_local("was", asarray_contains(`A', "`v'") ? strofreal(asarray(`A', "`v'")) : "")
+            if "`was'" == "" mata: asarray(`A', "`v'", `t')
+            else if `was' != `t' local mixed : list mixed | v
+        }
+    }
+    mata: mata drop `A'
+    if "`mixed'" == "" exit
+    di as err "projectbuilder: warning: text in some converted files, numeric in others: `mixed'"
+    di as err "                Append keeps one type, so the other files' values are missing in"
+    di as err "                the analytic file. Make the types agree in the raw files, then"
+    di as err "                rerun with -rebuild-."
 end
 
 * --- pb_tilde: expand a leading ~ (alone, ~/ or ~\) in the caller's local
@@ -1325,7 +1486,7 @@ program define pb_count
     }
     local k = 0
     foreach f of local list {
-        if substr(`"`f'"', 1, 1) == "." continue
+        if substr(`"`macval(f)'"', 1, 1) == "." continue
         local ++k
     }
     c_local `retname' `k'
@@ -1399,7 +1560,7 @@ program define pb_docs
     pb_htmllist `fh' `"`rawd'"'   "*"      "Raw files (01_raw/)"
     pb_htmllist `fh' `"`convd'"'  "*.dta"  "Converted files (01_raw/_converted/)"
     pb_htmllist `fh' `"`cleand'"' "*.dta"  "Analytic files (02_cleaned/)"
-    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.4."' _n
+    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.5."' _n
     file write `fh' " Install webdoc2 for a richer rendering.</p>" _n
     file write `fh' "</body></html>" _n
     file close `fh'
@@ -1421,7 +1582,7 @@ program define pb_docs
     pb_mdlist `fh' `"`rawd'"'   "*"     "Raw files (01_raw/)"
     pb_mdlist `fh' `"`convd'"'  "*.dta" "Converted files (01_raw/_converted/)"
     pb_mdlist `fh' `"`cleand'"' "*.dta" "Analytic files (02_cleaned/)"
-    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.4._"' _n
+    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.5._"' _n
     file close `fh'
 end
 
@@ -1438,11 +1599,11 @@ program define pb_htmllist
     local any = 0
     file write `fh' "<ul>" _n
     foreach f of local list {
-        if substr(`"`f'"', 1, 1) == "." continue
-        local fe = subinstr(`"`f'"',  "&", "&amp;", .)
-        local fe = subinstr(`"`fe'"', "<", "&lt;",  .)
-        local fe = subinstr(`"`fe'"', ">", "&gt;",  .)
-        file write `fh' `"<li><code>`fe'</code></li>"' _n
+        if substr(`"`macval(f)'"', 1, 1) == "." continue
+        local fe = subinstr(`"`macval(f)'"',  "&", "&amp;", .)
+        local fe = subinstr(`"`macval(fe)'"', "<", "&lt;",  .)
+        local fe = subinstr(`"`macval(fe)'"', ">", "&gt;",  .)
+        file write `fh' `"<li><code>`macval(fe)'</code></li>"' _n
         local any = 1
     }
     if !`any' file write `fh' `"<li class="muted">(none yet)</li>"' _n
@@ -1482,7 +1643,7 @@ program define pb_fallbackheader
     gettoken proj 0 : 0
     tempname fh
     quietly file open `fh' using `"`hf'"', write text replace
-    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.4." _n
+    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.5." _n
     file write `fh' "     Used by index.do's wdinit only when webdoc2's own header.html" _n
     file write `fh' "     is not installed.  Rewritten on every projectbuilder run; put" _n
     file write `fh' "     customizations in a header.html instead (it wins). -->" _n
@@ -1657,10 +1818,10 @@ program define pb_sitebuild, rclass
         file write `mm' "| (none found) | | | | | |" _n
     }
     file write `hh' "</table>" _n
-    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.4 sitebuild. Rerun after any project changes.</p>"' _n
+    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.5 sitebuild. Rerun after any project changes.</p>"' _n
     file write `hh' "</body></html>" _n
     file close `hh'
-    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.4 sitebuild._"' _n
+    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.5 sitebuild._"' _n
     file close `mm'
 
     di as txt "projectbuilder sitebuild: " as res `np' as txt " project(s) cataloged"
@@ -1688,8 +1849,8 @@ program define pb_check, rclass
     local nmiss = 0
 
     * name : what it adds : install line(s), | separated
-    local c1 `"convertanything|bulk-converts 01_raw/ to .dta|net install convertanything, from("`gh'/convertanything-stata-public/main/") replace"'
-    local c2 `"combineall|appends converted files into the analytic file|net install combineall, from("`gh'/combineall-stata-public/main/") replace"'
+    local c1 `"convertanything|bulk-converts 01_raw/ to .dta|ssc install convertanything"'
+    local c2 `"combineall|appends converted files into the analytic file|ssc install combineall"'
     local c3 `"descsave|codebook export from 300_labels.do|ssc install descsave"'
     local c4 `"srctag|per-variable source lineage (with srcfind)|ssc install srctag"'
     local c5 `"srcfind|searches the lineage srctag writes|ssc install srctag"'

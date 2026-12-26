@@ -1,6 +1,6 @@
 # projectbuilder
 
-Scaffold a data-analysis project in Stata with one command: a raw-data
+Scaffold a data-analysis project in Stata: a raw-data
 folder, an analytic-data folder, an output folder, a documentation folder,
 and a numbered do-file pipeline. If the data already exists, `projectbuilder`
 also copies it in, converts it, appends it into one analytic file, and writes
@@ -19,7 +19,7 @@ From SSC:
 ssc install projectbuilder
 ```
 
-From GitHub (version 2.1.4, the latest):
+From GitHub (version 2.1.5, the latest):
 
 ```stata
 net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -78,6 +78,11 @@ A `rebuild` builds the analytic file again from `01_raw/`, so labels and other
 changes saved in the previous file are not in the new one. It first copies the
 previous file to `02_cleaned/_archive/`, with the date and time in the name. Run
 `300_labels.do` and the later steps again after each `rebuild`.
+
+When `data()` or `url()` brings in a file with the same name as a different file
+in `01_raw/`, the earlier file is copied to `01_raw/_archive/` before it is
+replaced. `rebuild` tries a recorded `url()` again; if the address cannot be
+reached, the file fetched earlier stays as it is.
 
 This creates:
 
@@ -162,7 +167,7 @@ own colors, put your own `header.html` in `_documentation/`.
 Run `projectbuilder check` (version 2.1.0 or newer) to see every companion's
 status in one table, with clickable install commands.
 
-Three of the companions form one provenance chain with projectbuilder:
+`combineall`, `srctag`, and `datadictionary` work together to record where each variable came from:
 `combineall` stamps `char[source]` on each variable it renames through a
 rename map (`map()`), the generated `300_labels.do` has a commented
 `srctag` call where you add what those stamps leave out (agency, vintage, URL), and
@@ -212,8 +217,8 @@ commands.
 
 `projectbuilder` leaves the dataset in memory exactly as it found it. The
 automatic pass does load data (`convertanything` runs with `clear`, and
-`combineall` does its own `use` and `save`), so the command wraps that pass in
-`preserve`. Scaffolding or refreshing in the middle of an analysis session does
+`combineall` does its own `use` and `save`), so the command wraps that pass, and
+the `builddocs` render, in `preserve`. Scaffolding or refreshing in the middle of an analysis session does
 not cost you your data. `noautoconvert` skips the pass, and with it the
 `preserve`.
 
@@ -224,10 +229,8 @@ workflows, rebuild idempotence and the preservation of edited do-files, metadata
 preservation across a rebuild, the seeded-`_converted/` combine path, the
 clobber refusal (602), name and option validation (198), nesting, HTML escaping,
 and the generated control file. It runs every example printed in the help file
-and the clickable *Try it now* walkthrough, so the documentation cannot drift
-from the code, and it runs all seven generated do-files end to end, so the
-pipeline the package writes cannot break unnoticed. Synthetic data only;
-nothing is committed.
+and the clickable *Try it now* walkthrough, and it runs the generated do-files
+from start to finish. It uses synthetic data only.
 
 If you installed rather than cloned, get the file first with `net get
 projectbuilder` (see [Install](#install)); it is saved in the current directory.
@@ -244,6 +247,10 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 
 ## Changelog
 
+- **2.1.5** (2026-12-27): when `data()` or `url()` replaces a file in `01_raw/`
+  with a different one, the earlier file is copied to `01_raw/_archive/`. The run
+  names each variable that is text in some converted files and numeric in
+  others.
 - **2.1.4** (2026-12-26): `rebuild` copies the analytic file to
   `02_cleaned/_archive/`, with the date and time in the name, before it writes
   a new one. `r(backup)` has the path of the copy.
