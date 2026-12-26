@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 2.1.5 27dec2026 Eric A. Booth and Elizabeth Teas}{...}
+{* *! version 2.1.6 27dec2026 Eric A. Booth and Elizabeth Teas}{...}
 {vieweralsosee "[P] file" "help file"}{...}
 {vieweralsosee "[D] copy" "help copy"}{...}
 {viewerjumpto "Syntax"            "projectbuilder##syntax"}{...}
@@ -423,10 +423,14 @@ by extension. A {cmd:README.txt} or a notes file next to the data is
 therefore read as a dataset and appended into the analytic file, and a
 {cmd:.pdf} or a file with no extension is skipped without comment. Two files
 whose names differ only by extension, such as {cmd:report.csv} and
-{cmd:report.xlsx}, both convert to {cmd:report.dta} and the second overwrites
-the first. When the converted count does not match the raw count,
+{cmd:report.xlsx}, become {cmd:report_csv.dta} and {cmd:report_xlsx.dta}, and
+both are appended. When the converted count is below the raw count,
 {cmd:projectbuilder} says so; {cmd:r(nraw)} and {cmd:r(nconverted)} let a
-script check the same thing. Put documentation in {cmd:_documentation/} and
+script check the same thing. A {cmd:.dta} that an earlier run left in
+{cmd:01_raw/_converted/} is also appended, so {cmd:projectbuilder} names each
+one; delete those that you do not want. Files in a subfolder of {cmd:01_raw/}
+are converted but are not in the analytic file, and {cmd:projectbuilder} says so;
+put every file that belongs in the analytic file directly in {cmd:01_raw/}. Put documentation in {cmd:_documentation/} and
 leave {cmd:01_raw/} for data.{p_end}
 
 {pstd}
@@ -532,8 +536,9 @@ yours: the previous analytic file goes to {cmd:02_cleaned/_archive/}, a raw file
 that {opt data()} or {opt url()} replaces goes to {cmd:01_raw/_archive/}, and a
 {cmd:Readme.md} or {cmd:website/index.html} that you had in a folder that
 {cmd:projectbuilder} did not make goes to {cmd:_documentation/_archive/}. No copy is kept of a
-do-file that {opt replace} overwrites, or of the analytic file when you run
-{cmd:200_data_management.do} yourself. Move anything you want to keep before running
+do-file that {opt replace} overwrites, of the analytic file when you run
+{cmd:200_data_management.do} yourself, or of a raw file when you run
+{cmd:100_data_download.do} yourself. Move anything you want to keep before running
 {opt replace}, or keep {cmd:_code/} under version control.{p_end}
 
 {pstd}
@@ -807,7 +812,7 @@ was:{p_end}
         . projectbuilder Ex01Feed, rebuild topic("procurement")
 {txt}{...}
 
-{pstd}Refresh and reset the numbered do-files to the shipped templates,
+{pstd}Refresh and reset the numbered do-files to the original templates,
 discarding your edits to them:{p_end}
 {cmd}{...}
         . projectbuilder Ex01Feed, rebuild replace
@@ -841,7 +846,7 @@ adds a dated copy of the analytic file to {cmd:02_cleaned/_archive/}:{p_end}
           3. {c )-}
 {txt}{...}
 
-{pstd}Scaffold and ingest in one call: copy a folder of files in, record every
+{pstd}Scaffold and ingest together: copy a folder of files in, record every
 piece of metadata at once, and seed the profiler. This reuses the {cmd:drop}
 folder made two examples above:{p_end}
 {cmd}{...}

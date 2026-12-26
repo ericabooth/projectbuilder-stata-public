@@ -19,7 +19,7 @@ d Requires: Stata 16.0 or newer.
 d
 d The command leaves the dataset in memory untouched.
 d
-d A test battery ships with the package as an ancillary file; retrieve it
+d The ancillary file test_projectbuilder.do tests the package; retrieve it
 d with -net get projectbuilder- and run it with
 d -do test_projectbuilder.do-.
 d

@@ -19,7 +19,7 @@ From SSC:
 ssc install projectbuilder
 ```
 
-From GitHub (version 2.1.5, the latest):
+From GitHub (version 2.1.6, the latest):
 
 ```stata
 net install projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -29,8 +29,8 @@ help projectbuilder
 The `check` and `sitebuild` subcommands need version 2.1.0 or newer. Type
 `which projectbuilder` to see the version you have.
 
-`net install` copies the command and its help file. The test battery ships as an
-ancillary file, so fetch it separately if you want to run it:
+`net install` copies the command and its help file. The test file is ancillary,
+so fetch it separately if you want to run it:
 
 ```stata
 net get projectbuilder, from("https://raw.githubusercontent.com/ericabooth/projectbuilder-stata-public/main/") replace
@@ -123,6 +123,9 @@ it, and ends with a run-all block over the numbered pipeline. The pin is
 `version 16.0`, this package's own floor, not the release of the Stata that
 generated the file, so the control file still runs for a teammate on an older
 Stata. Raise it by hand if the project needs newer syntax.
+
+Put every data file directly in `01_raw/`. Files in a subfolder are converted but are
+not in the analytic file.
 
 ## Recorded metadata
 
@@ -247,6 +250,9 @@ stata-mp -b do test_projectbuilder.do "/path/to/projectbuilder-stata-public"
 
 ## Changelog
 
+- **2.1.6** (2026-12-27): a `rebuild` names the files in `01_raw/_converted/`
+  that it did not write. The run says when converted files are in subfolders, which
+  are not in the analytic file.
 - **2.1.5** (2026-12-27): when `data()` or `url()` replaces a file in `01_raw/`
   with a different one, the earlier file is copied to `01_raw/_archive/`. The run
   names each variable that is text in some converted files and numeric in

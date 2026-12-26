@@ -1,4 +1,4 @@
-*! version 2.1.5  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
+*! version 2.1.6  27dec2026  Eric A. Booth, Sr Researcher, Texas 2036
 *!                           Elizabeth Teas, Sr Research Scientist, Far Harbor, LLC
 *! projectbuilder -- scaffold a data-analysis project folder with a
 *!                   numbered do-file pipeline, then (optionally) ingest
@@ -13,6 +13,9 @@
 *! Support: eric.a.booth@gmail.com
 *!
 *
+* 2.1.6  27dec2026  a rebuild names the files in 01_raw/_converted/ that it did
+*                   not write, and says when converted files in subfolders are
+*                   not in the analytic file
 * 2.1.5  27dec2026  a raw file that data() or url() replaces is copied to
 *                   01_raw/_archive/ first; a variable that is text in some
 *                   converted files and numeric in others is named on screen
@@ -470,7 +473,7 @@ program define projectbuilder, rclass
         quietly file open `fh' using `"`code'/000_control.do"', write text replace
         pb_wl `fh' `"*==============================================================="'
         pb_wl `fh' `"* 000_control.do -- `proj_label'"'
-        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.5)"'
+        pb_wl `fh' `"* Created `created' by `author' (scaffolded by projectbuilder v2.1.6)"'
         pb_wl `fh' `"* Last built `lastbuilt'"'
         pb_wl `fh' `"* `descfull'"'
         pb_wl `fh' `"* The control file: every path in one place."'
@@ -1002,6 +1005,7 @@ program define projectbuilder, rclass
     local backup ""
     local backupname ""
     local combrc = 0
+    local oldconv ""
     if `nraw' > 0 & "`noautoconvert'" == "" {
         capture which convertanything
         local haveconv = (_rc == 0)
@@ -1019,7 +1023,13 @@ program define projectbuilder, rclass
             di as txt "projectbuilder: converting 01_raw/ -> 01_raw/_converted/ ..."
             capture noisily convertanything using `"`raw'"', recursive ///
                 saving(`"`converted'"') replace clear cleannames compress
-            if _rc di as err "projectbuilder: convertanything stopped with r(`=_rc'); see its message above."
+            local convrc = _rc
+            if !`convrc' {
+                * r(saved) lists the datasets this pass wrote; any other .dta in
+                * 01_raw/_converted/ comes from an earlier pass.
+                if r(N_saved) < . pb_oldconv oldconv `"`converted'"'
+            }
+            else di as err "projectbuilder: convertanything stopped with r(`convrc'); see its message above."
         }
         * combine only if there is something converted to combine
         pb_count nconverted `"`converted'"' "*.dta"
@@ -1081,21 +1091,33 @@ program define projectbuilder, rclass
                 di as txt "                (that is expected without convertanything -- see above.)"
         }
         if `pbrestore' restore
-        * Converted fewer files than went in?  Say so.  Two raw files sharing
-        * a stem -- survey.csv and survey.dta -- both convert to survey.dta
-        * and the second overwrites the first, which is otherwise visible only
-        * as a count that does not add up.
-        if `haveconv' & `nconverted' > `nraw' {
-            di as txt "projectbuilder: `nconverted' converted file(s) but only `nraw' raw file(s)."
-            di as txt "                01_raw/_converted/ still holds output from raw files that"
-            di as txt "                are no longer there, and it is all being appended into the"
-            di as txt "                analytic file. Delete the stale .dta files to drop them."
+        * A .dta that this pass did not write is still appended, so name it.
+        if `"`macval(oldconv)'"' != "" {
+            di as err "projectbuilder: these files in 01_raw/_converted/ were not written in this run:"
+            foreach f of local oldconv {
+                di as err `"                  `macval(f)'"'
+            }
+            di as err "                Their rows are in the analytic file. Delete the files that you"
+            di as err "                do not want, then rerun with -rebuild-."
+        }
+        * combineall reads one folder, so files converted into subfolders of
+        * 01_raw/_converted/ are not in the analytic file.
+        if `haveconv' {
+            capture local csubs : dir `"`converted'"' dirs "*"
+            if _rc local csubs ""
+            local nsub = 0
+            foreach f of local csubs {
+                if substr(`"`macval(f)'"', 1, 1) != "." local ++nsub
+            }
+            if `nsub' > 0 {
+                di as err "projectbuilder: 01_raw/_converted/ has `nsub' subfolder(s). The analytic file has only"
+                di as err "                the files directly in 01_raw/_converted/. To include the others, move"
+                di as err "                the raw files into 01_raw/ itself, then rerun with -rebuild-."
+            }
         }
         if `haveconv' & `nconverted' > 0 & `nconverted' < `nraw' {
             di as txt "projectbuilder: `nraw' raw file(s) produced `nconverted' converted file(s)."
-            di as txt "                Files that share a name but not an extension convert to"
-            di as txt "                the same .dta and overwrite each other; others may simply"
-            di as txt "                not be convertible. Check 01_raw/_converted/."
+            di as txt "                Some raw files could not be converted. Check 01_raw/_converted/."
         }
     }
     else if `nraw' == 0 {
@@ -1162,7 +1184,7 @@ program define projectbuilder, rclass
         pb_unesc `m' `"``m''"'
     }
     di as txt _n "{hline 66}"
-    di as txt "projectbuilder OK  (v2.1.5)"
+    di as txt "projectbuilder OK  (v2.1.6)"
     di as txt `"  Project       : `proj_label'"'
     di as txt `"  Location      : `target'"'
     di as txt `"  Description   : `macval(descfull)'"'
@@ -1359,6 +1381,15 @@ program define pb_putraw
     }
     capture copy `"`macval(src)'"' `"`rawd'/`macval(nm)'"', replace
     c_local `rcloc' `=_rc'
+end
+
+* --- pb_oldconv: list the .dta files directly in folder d that are not in
+*     convertanything's r(saved), the files that it has just written.
+program define pb_oldconv
+    gettoken retname 0 : 0
+    gettoken d 0 : 0
+    mata: pb_oldconv_m()
+    c_local `retname' `"`macval(out)'"'
 end
 
 * --- pb_typewarn: name each variable that is text in some converted files and
@@ -1560,7 +1591,7 @@ program define pb_docs
     pb_htmllist `fh' `"`rawd'"'   "*"      "Raw files (01_raw/)"
     pb_htmllist `fh' `"`convd'"'  "*.dta"  "Converted files (01_raw/_converted/)"
     pb_htmllist `fh' `"`cleand'"' "*.dta"  "Analytic files (02_cleaned/)"
-    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.5."' _n
+    file write `fh' `"<p class="muted">Built `macval(stamp)' by projectbuilder v2.1.6."' _n
     file write `fh' " Install webdoc2 for a richer rendering.</p>" _n
     file write `fh' "</body></html>" _n
     file close `fh'
@@ -1582,7 +1613,7 @@ program define pb_docs
     pb_mdlist `fh' `"`rawd'"'   "*"     "Raw files (01_raw/)"
     pb_mdlist `fh' `"`convd'"'  "*.dta" "Converted files (01_raw/_converted/)"
     pb_mdlist `fh' `"`cleand'"' "*.dta" "Analytic files (02_cleaned/)"
-    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.5._"' _n
+    file write `fh' _n `"_Built `macval(md_stamp)' by projectbuilder v2.1.6._"' _n
     file close `fh'
 end
 
@@ -1643,7 +1674,7 @@ program define pb_fallbackheader
     gettoken proj 0 : 0
     tempname fh
     quietly file open `fh' using `"`hf'"', write text replace
-    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.5." _n
+    file write `fh' "<!-- header_fallback.html -- written by projectbuilder v2.1.6." _n
     file write `fh' "     Used by index.do's wdinit only when webdoc2's own header.html" _n
     file write `fh' "     is not installed.  Rewritten on every projectbuilder run; put" _n
     file write `fh' "     customizations in a header.html instead (it wins). -->" _n
@@ -1818,10 +1849,10 @@ program define pb_sitebuild, rclass
         file write `mm' "| (none found) | | | | | |" _n
     }
     file write `hh' "</table>" _n
-    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.5 sitebuild. Rerun after any project changes.</p>"' _n
+    file write `hh' `"<p class="muted">Built `stamp' by projectbuilder v2.1.6 sitebuild. Rerun after any project changes.</p>"' _n
     file write `hh' "</body></html>" _n
     file close `hh'
-    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.5 sitebuild._"' _n
+    file write `mm' _n `"_Built `stamp' by projectbuilder v2.1.6 sitebuild._"' _n
     file close `mm'
 
     di as txt "projectbuilder sitebuild: " as res `np' as txt " project(s) cataloged"
@@ -1882,4 +1913,34 @@ program define pb_check, rclass
     local missing : list retokenize missing
     return local  missing  "`missing'"
     return scalar nmissing = `nmiss'
+end
+
+version 16
+mata:
+void pb_oldconv_m()
+{
+    string colvector f
+    string rowvector w
+    string scalar    b, out
+    real scalar      i, j, hit
+
+    f   = sort(dir(st_local("d"), "files", "*.dta"), 1)
+    w   = tokens(st_global("r(saved)"))
+    out = ""
+    for (i = 1; i <= rows(f); i++) {
+        if (substr(f[i], 1, 1) == ".") continue
+        hit = 0
+        for (j = 1; j <= cols(w); j++) {
+            b = w[j]
+            if (substr(b, 1, 2) == char(96) + char(34)) b = substr(b, 3, strlen(b) - 4)
+            else if (substr(b, 1, 1) == char(34))       b = substr(b, 2, strlen(b) - 2)
+            if (ustrlower(pathbasename(b)) == ustrlower(f[i])) {
+                hit = 1
+                break
+            }
+        }
+        if (!hit) out = out + " " + char(96) + char(34) + f[i] + char(34) + char(39)
+    }
+    st_local("out", out)
+}
 end

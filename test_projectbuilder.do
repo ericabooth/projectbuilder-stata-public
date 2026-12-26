@@ -1,4 +1,4 @@
-* test_projectbuilder.do -- test battery for projectbuilder v2.1.5
+* test_projectbuilder.do -- test battery for projectbuilder v2.1.6
 * Run from the package folder, or from any scratch directory by naming the
 * package folder:
 *     stata-mp -b do test_projectbuilder.do
@@ -1435,5 +1435,5 @@ else {
 
 di as text ""
 di as text "{hline 70}"
-di as text "projectbuilder v2.1.5: ALL TESTS PASSED"
+di as text "projectbuilder v2.1.6: ALL TESTS PASSED"
 di as text "{hline 70}"
