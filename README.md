@@ -184,7 +184,7 @@ read without Stata. The `combineall` call that projectbuilder writes has no
 `map()`. If column names change between files, add one in
 `200_data_management.do`, and run that file again after a `rebuild`, which
 repeats the plain append. The srctag package's help files document the full
-chain (`help srctag`, section "The ecosystem").
+chain (`help srctag`, section "Related packages").
 
 When `webdoc2` is not installed, `projectbuilder` writes a plain but complete
 `index.html` and `Readme.md` directly, so the project always has documentation.
